@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5b2bd6">
+<title>Gogo's Brush Dance</title>
+<meta name="claude:search" content="A two-minute tooth-brushing dance party for young kids that teaches how to move the brush. A big disco gecko and a cartoon boy dance three brushing moves to a beat: wiggle circles on the outside of the teeth, choo-choo back and forth on the bumpy chewing tops, and flick sweeps behind the teeth, first for the top teeth and then for the bottom. A big toothbrush on a screen shows the move on three goofy teeth while sugar bugs in disco glasses pop off, and it ends with a confetti dance party. Spoken cues in English or Spanish, a mute button and a big start button.">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation;
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  body { background: #5b2bd6; color: #fff; transition: background-color .6s; }
+  body[data-move="circ"]  { background: #5b2bd6; }
+  body[data-move="choo"]  { background: #e0457b; }
+  body[data-move="flick"] { background: #0f9b8e; }
+  .glow { position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.35), rgba(255,255,255,0) 60%),
+                linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.35)); }
+  #confetti { position: fixed; inset: 0; pointer-events: none; width: 100%; height: 100%; z-index: 4; }
+
+  .app { position: fixed; inset: 0; display: flex; flex-direction: column; z-index: 2;
+    padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px); }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex: none; }
+  .topbar .tr { display: flex; gap: 12px; }
+  .iconbtn {
+    width: 72px; height: 72px; border-radius: 50%; border: 5px solid #fff;
+    display: grid; place-items: center; cursor: pointer; padding: 0; color: #fff; text-decoration: none;
+    background: radial-gradient(circle at 35% 28%, #ffd0ea, #ff5fa2 60%, #c92f78);
+    box-shadow: 0 6px 0 rgba(0,0,0,.22);
+  }
+  .iconbtn:active { transform: scale(.92); }
+  .iconbtn svg { width: 40px; height: 40px; }
+  .stage { flex: 1; min-height: 0; position: relative; }
+  #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* ---- 12 progress pills: one for each spot ---- */
+  .progress { flex: none; display: flex; gap: 5px; padding: 8px 4px 10px; max-width: 560px; width: 100%; margin: 0 auto; }
+  .seg { position: relative; flex: 1; height: 24px; border-radius: 10px; background: rgba(0,0,0,.28); border: 3px solid #fff; overflow: visible; }
+  .seg:nth-child(3) { margin-right: 14px; }
+  .seg .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 7px; background: linear-gradient(#fff38a, #ffc21a); }
+  .seg .star { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; transform: scale(0) rotate(-90deg); transition: transform .5s cubic-bezier(.3,1.8,.5,1); }
+  .seg.full .star { transform: scale(1) rotate(0); }
+  .seg.now { animation: segNow .5s ease-in-out infinite alternate; }
+  @keyframes segNow { to { transform: scaleY(1.25); } }
+
+  .controls { flex: none; display: flex; justify-content: center; align-items: center; height: 124px; }
+  .bigbtn {
+    position: relative; width: 116px; height: 116px; border-radius: 50%; border: 7px solid #fff; padding: 0;
+    display: grid; place-items: center; cursor: pointer; color: #fff;
+    box-shadow: 0 9px 0 rgba(0,0,0,.22), inset 0 -9px 0 rgba(0,0,0,.12);
+  }
+  .bigbtn::after { content: ""; position: absolute; left: 22%; top: 12%; width: 38%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.45); transform: rotate(-25deg); pointer-events: none; }
+  .bigbtn:active { transform: translateY(6px); box-shadow: 0 3px 0 rgba(0,0,0,.22); }
+  .bigbtn svg { width: 60px; height: 60px; }
+  .play  { background: radial-gradient(circle at 40% 30%, #9cffaa, #4cd964 45%, #1f9e43); animation: boing 2s cubic-bezier(.3,1.6,.5,1) infinite; }
+  .pause { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
+  .again { background: radial-gradient(circle at 40% 30%, #ffe9a8, #f5b942 45%, #c98a12); animation: boing 2s cubic-bezier(.3,1.6,.5,1) infinite; }
+  @keyframes boing { 0%,60%,100% { transform: scale(1); } 20% { transform: scale(1.12, .92); } 35% { transform: scale(.95, 1.07); } }
+  .running .controls { height: 96px; }
+  .running .bigbtn { width: 84px; height: 84px; border-width: 5px; }
+  .running .bigbtn svg { width: 42px; height: 42px; }
+
+  /* ---- things inside the picture ---- */
+  .rays { transform-box: fill-box; transform-origin: center; animation: spin 24s linear infinite; }
+  .paused .rays, .ready .rays { animation-play-state: paused; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bug { transition: transform .9s cubic-bezier(.2,.7,.3,1), opacity .9s; transform-box: fill-box; transform-origin: center; }
+  .bug .wig { transform-box: fill-box; transform-origin: center; animation: wig .5s ease-in-out infinite alternate; }
+  @keyframes wig { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+  .bug.gone { transform: translate(var(--fx), var(--fy)) rotate(700deg) scale(.3); opacity: 0; }
+  .spark { transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.8,.5,1); }
+  .spark.on { transform: scale(1); animation: tw 1s ease-in-out infinite alternate; }
+  @keyframes tw { from { opacity: .6; } to { opacity: 1; } }
+  .tile { animation: tile 1s steps(1) infinite; }
+  .tile.b { animation-delay: -.5s; }
+  @keyframes tile { 0% { opacity: .2; } 50% { opacity: .5; } }
+  .paused .tile, .ready .tile { animation-play-state: paused; }
+  .blinker { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
+  @keyframes blink { 0%,94%,100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  .done .dancer { transform-box: fill-box; transform-origin: 50% 100%; animation: party .5s ease-in-out infinite alternate; }
+  @keyframes party { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-26px) rotate(8deg); } }
+  #bigStar { transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .8s cubic-bezier(.3,1.8,.5,1); }
+  .done #bigStar { transform: scale(1); animation: starSpin 3s linear infinite; }
+  @keyframes starSpin { from { transform: scale(1) rotate(0); } 50% { transform: scale(1.15) rotate(180deg); } to { transform: scale(1) rotate(360deg); } }
+  .done #demo, .done #badge { display: none; }
+
+  /* ---- grown-up settings ---- */
+  #sheet { position: fixed; inset: 0; z-index: 10; background: rgba(20,10,50,.6); display: grid; place-items: center; padding: 20px; }
+  #sheet[hidden] { display: none; }
+  #sheet .card { position: relative; background: #fff; color: #33265c; border-radius: 28px; padding: 26px 22px 20px; width: min(420px, 100%); box-shadow: 0 12px 0 rgba(0,0,0,.2); }
+  #sheet .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0; font-weight: 700; font-size: 18px; }
+  #sheet .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  #sheet .chips button { font: inherit; font-size: 16px; border: 3px solid #d7cff5; background: #f4f1ff; color: #33265c; border-radius: 999px; padding: 10px 14px; min-height: 48px; cursor: pointer; }
+  #sheet .chips button.on { background: #6c3df0; border-color: #6c3df0; color: #fff; }
+  #sheet select { font: inherit; font-size: 16px; min-height: 48px; max-width: 62%; border: 3px solid #d7cff5; background: #f4f1ff; color: #33265c; border-radius: 16px; padding: 8px 10px; }
+  #sheet .note { font-size: 14px; line-height: 1.4; color: #6a5f8f; margin: 10px 0 0; }
+  #sheetX { position: absolute; right: -14px; top: -14px; width: 60px; height: 60px; }
+  #sheetX svg { width: 30px; height: 30px; }
+  @media (prefers-reduced-motion: reduce) { .rays, .tile { animation: none; } }
+</style>
+</head>
+<body class="ready" data-move="circ">
+<div class="glow"></div>
+<div class="app" id="app">
+  <div class="topbar">
+    <a class="iconbtn" id="homeBtn" href="../" aria-label="Back to all timers">
+      <svg viewBox="0 0 48 48"><path d="M6 24 L24 8 L42 24 M12 21 V40 H36 V21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <div class="tr">
+      <button class="iconbtn" id="gearBtn" aria-label="Settings for grown-ups">
+        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="8" fill="none" stroke="#fff" stroke-width="5"/><g stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.5 10.5l4.3 4.3M33.2 33.2l4.3 4.3M10.5 37.5l4.3-4.3M33.2 14.8l4.3-4.3"/></g></svg>
+      </button>
+      <button class="iconbtn" id="muteBtn" aria-label="Sound on or off">
+        <svg viewBox="0 0 48 48" id="soundOn"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 16c4 4 4 12 0 16M36 11c7 7 7 19 0 26" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 48 48" id="soundOff" style="display:none"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 18l12 12M43 18L31 30" stroke="#ff4d4d" stroke-width="5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <svg id="world" viewBox="0 0 400 545" preserveAspectRatio="xMidYMid meet" aria-label="A toothbrush showing the brushing move, and a gecko and a boy dancing">
+      <defs>
+        <path id="starP" d="M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z"/>
+        <path id="twP" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z"/>
+        <clipPath id="demoClip"><rect x="0" y="0" width="250" height="196" rx="28"/></clipPath>
+        <linearGradient id="handle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0ff"/><stop offset="1" stop-color="#2a9be0"/></linearGradient>
+      </defs>
+
+      <!-- spinning party lights -->
+      <g transform="translate(200,300)"><g class="rays" fill="#fff" opacity=".13">
+        <path d="M0,0 L-30,-420 L30,-420 Z"/><path d="M0,0 L-30,-420 L30,-420 Z" transform="rotate(45)"/><path d="M0,0 L-30,-420 L30,-420 Z" transform="rotate(90)"/><path d="M0,0 L-30,-420 L30,-420 Z" transform="rotate(135)"/><path d="M0,0 L-30,-420 L30,-420 Z" transform="rotate(180)"/><path d="M0,0 L-30,-420 L30,-420 Z" transform="rotate(225)"/><path d="M0,0 L-30,-420 L30,-420 Z" transform="rotate(270)"/><path d="M0,0 L-30,-420 L30,-420 Z" transform="rotate(315)"/><circle r="420" fill="none"/>
+      </g></g>
+      <!-- dance floor -->
+      <g id="floor"></g>
+
+      <!-- the move screen: a big brush shows how to move -->
+      <g id="demo" transform="translate(75,34)">
+        <rect x="-6" y="-6" width="262" height="208" rx="34" fill="#fff"/>
+        <g clip-path="url(#demoClip)">
+          <rect id="demoBg" width="250" height="196" fill="#dff6ff"/>
+          <g id="demoFlip">
+            <g id="demoBack"></g>
+            <g id="demoTeeth"></g>
+            <path id="demoGum" d="M-5,150 Q20,138 45,150 Q61,158 77,150 Q101,138 125,150 Q141,158 157,150 Q181,138 205,150 Q230,138 255,150 L255,200 L-5,200 Z" fill="#ff8fa8" stroke="#e0607f" stroke-width="3"/>
+            <g id="demoFront"></g>
+          </g>
+          <g id="demoFaces"></g>
+          <g id="demoBugs"></g>
+          <g id="foam" fill="#fff" opacity=".9"></g>
+          <g id="brushAt">
+            <g id="brCirc">
+              <path d="M18,8 L190,150" stroke="#1769aa" stroke-width="20" stroke-linecap="round"/><path d="M18,8 L190,150" stroke="url(#handle)" stroke-width="13" stroke-linecap="round"/>
+              <rect x="-31" y="-20" width="62" height="40" rx="10" fill="#fff" stroke="#b9d6e6" stroke-width="2"/>
+              <rect x="-26" y="-15" width="52" height="30" rx="11" fill="#4fc3f7" stroke="#1769aa" stroke-width="3.5"/>
+              <ellipse cx="-8" cy="-6" rx="10" ry="4" fill="#fff" opacity=".5"/>
+            </g>
+            <g id="brChoo">
+              <g id="brChooFlip">
+                <path d="M50,-33 L260,-33" stroke="#1769aa" stroke-width="20" stroke-linecap="round"/><path d="M50,-33 L260,-33" stroke="url(#handle)" stroke-width="13" stroke-linecap="round"/>
+                <rect x="-52" y="-26" width="104" height="26" rx="4" fill="#fff" stroke="#b9d6e6" stroke-width="2"/>
+                <path d="M-39,-24 V-2 M-26,-24 V-2 M-13,-24 V-2 M0,-24 V-2 M13,-24 V-2 M26,-24 V-2 M39,-24 V-2" stroke="#cfe3ee" stroke-width="2"/>
+                <rect x="-58" y="-44" width="116" height="22" rx="11" fill="#4fc3f7" stroke="#1769aa" stroke-width="3.5"/>
+              </g>
+            </g>
+            <g id="brFlick">
+              <path d="M0,20 L40,200" stroke="#1769aa" stroke-width="20" stroke-linecap="round"/><path d="M0,20 L40,200" stroke="url(#handle)" stroke-width="13" stroke-linecap="round"/>
+              <rect x="-20" y="-31" width="40" height="62" rx="10" fill="#fff" stroke="#b9d6e6" stroke-width="2"/>
+              <rect x="-15" y="-26" width="30" height="52" rx="11" fill="#4fc3f7" stroke="#1769aa" stroke-width="3.5"/>
+              <ellipse cx="-4" cy="-12" rx="4" ry="9" fill="#fff" opacity=".5"/>
+            </g>
+          </g>
+        </g>
+        <rect x="0" y="0" width="250" height="196" rx="28" fill="none" stroke="#ffe53b" stroke-width="5"/>
+      </g>
+
+      <!-- Gogo the disco gecko -->
+      <g transform="translate(-2,252) scale(1.75)"><g class="dancer"><g id="gecko">
+        <path d="M80,122 C116,128 122,94 102,88 C92,85 86,95 96,100" stroke="#128a6c" stroke-width="17" fill="none" stroke-linecap="round"/>
+        <path d="M80,122 C116,128 122,94 102,88 C92,85 86,95 96,100" stroke="#2ec4a0" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <rect x="38" y="122" width="14" height="22" rx="6" fill="#2ec4a0" stroke="#128a6c" stroke-width="3"/><rect x="68" y="122" width="14" height="22" rx="6" fill="#2ec4a0" stroke="#128a6c" stroke-width="3"/>
+        <ellipse cx="42" cy="145" rx="15" ry="7" fill="#2ec4a0" stroke="#128a6c" stroke-width="3"/><ellipse cx="78" cy="145" rx="15" ry="7" fill="#2ec4a0" stroke="#128a6c" stroke-width="3"/>
+        <ellipse cx="60" cy="104" rx="31" ry="33" fill="#2ec4a0" stroke="#128a6c" stroke-width="3.5"/>
+        <ellipse cx="60" cy="110" rx="19" ry="22" fill="#ffe9a8"/>
+        <circle cx="38" cy="92" r="4" fill="#ff9f1c"/><circle cx="83" cy="100" r="3.5" fill="#ff9f1c"/><circle cx="36" cy="112" r="3" fill="#ff9f1c"/>
+        <g id="gArmL"><path d="M34,92 L9,70" stroke="#128a6c" stroke-width="17" stroke-linecap="round"/><path d="M34,92 L9,70" stroke="#2ec4a0" stroke-width="11" stroke-linecap="round"/><circle cx="7" cy="68" r="10" fill="#2ec4a0" stroke="#128a6c" stroke-width="3"/><circle cx="0" cy="60" r="4.5" fill="#ffe9a8" stroke="#128a6c" stroke-width="2"/><circle cx="10" cy="56" r="4.5" fill="#ffe9a8" stroke="#128a6c" stroke-width="2"/></g>
+        <g id="gArmR"><path d="M86,92 L111,70" stroke="#128a6c" stroke-width="17" stroke-linecap="round"/><path d="M86,92 L111,70" stroke="#2ec4a0" stroke-width="11" stroke-linecap="round"/><circle cx="113" cy="68" r="10" fill="#2ec4a0" stroke="#128a6c" stroke-width="3"/><circle cx="120" cy="60" r="4.5" fill="#ffe9a8" stroke="#128a6c" stroke-width="2"/><circle cx="110" cy="56" r="4.5" fill="#ffe9a8" stroke="#128a6c" stroke-width="2"/></g>
+        <g id="gHead">
+          <ellipse cx="60" cy="52" rx="45" ry="33" fill="#2ec4a0" stroke="#128a6c" stroke-width="3.5"/>
+          <path d="M16,42 Q60,-22 104,42" stroke="#ff5fa2" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <circle cx="36" cy="30" r="18" fill="#fff" stroke="#128a6c" stroke-width="3.5"/><circle cx="84" cy="30" r="18" fill="#fff" stroke="#128a6c" stroke-width="3.5"/>
+          <g class="blinker"><circle cx="38" cy="32" r="8.5" fill="#222"/><circle cx="41" cy="29" r="3" fill="#fff"/><circle cx="82" cy="32" r="8.5" fill="#222"/><circle cx="85" cy="29" r="3" fill="#fff"/></g>
+          <path d="M30,56 Q60,88 90,56 Z" fill="#7a1430" stroke="#0e5c49" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M34,58 L86,58 L83,64 L37,64 Z" fill="#fff"/>
+          <ellipse cx="60" cy="74" rx="12" ry="6" fill="#ff6f91"/>
+          <circle cx="54" cy="48" r="1.8" fill="#0e5c49"/><circle cx="66" cy="48" r="1.8" fill="#0e5c49"/>
+          <rect x="4" y="34" width="16" height="28" rx="8" fill="#ffd23f" stroke="#c98a12" stroke-width="3"/><rect x="100" y="34" width="16" height="28" rx="8" fill="#ffd23f" stroke="#c98a12" stroke-width="3"/>
+        </g>
+      </g></g></g>
+
+      <!-- the boy, brushing along -->
+      <g transform="translate(200,246) scale(1.62)"><g class="dancer"><g id="kid">
+        <rect x="40" y="128" width="17" height="30" rx="7" fill="#b9bec7"/><rect x="63" y="128" width="17" height="30" rx="7" fill="#b9bec7"/>
+        <ellipse cx="46" cy="160" rx="14" ry="8" fill="#e8eadf" stroke="#9aa08f" stroke-width="2"/>
+        <ellipse cx="74" cy="160" rx="14" ry="8" fill="#e8eadf" stroke="#9aa08f" stroke-width="2"/>
+        <rect x="30" y="84" width="60" height="52" rx="16" fill="#1f2f5c"/>
+        <circle cx="60" cy="110" r="9" fill="#4cd964"/><circle cx="57" cy="107" r="2.6" fill="#fff"/><circle cx="63" cy="107" r="2.6" fill="#fff"/>
+        <path d="M55,113 Q60,116 65,113" stroke="#1d7a31" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <g id="kArm"><path d="M37,93 L16,70" stroke="#1f2f5c" stroke-width="14" stroke-linecap="round"/><circle cx="14" cy="67" r="7.5" fill="#d9a074"/></g>
+        <circle cx="28" cy="58" r="7" fill="#d9a074"/><circle cx="92" cy="58" r="7" fill="#d9a074"/>
+        <circle cx="60" cy="56" r="32" fill="#e3ab7e"/>
+        <path d="M27,52 C22,30 34,14 50,16 C50,6 64,4 70,12 C78,4 92,10 90,22 C100,26 98,40 93,50 C90,40 84,36 80,34 C82,42 76,44 72,36 C70,44 62,44 60,35 C56,44 48,42 50,34 C44,40 36,40 34,36 C32,44 30,48 27,52 Z" fill="#1c1714"/>
+        <path d="M56,10 C54,2 60,-2 64,2 M74,12 C80,4 86,6 86,10 M40,22 C32,14 26,20 28,24" stroke="#1c1714" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M40,40 Q46,36 52,39 M68,39 Q74,36 80,40" stroke="#1c1714" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g class="blinker"><ellipse cx="47" cy="51" rx="6" ry="7" fill="#3a2418"/><circle cx="49" cy="48" r="2.2" fill="#fff"/><ellipse cx="73" cy="51" rx="6" ry="7" fill="#3a2418"/><circle cx="75" cy="48" r="2.2" fill="#fff"/></g>
+        <circle cx="38" cy="64" r="6" fill="#ff8f8f" opacity=".45"/><circle cx="82" cy="64" r="6" fill="#ff8f8f" opacity=".45"/>
+        <ellipse cx="60" cy="70" rx="10" ry="7" fill="#7a1430"/><rect x="52" y="64" width="16" height="4" rx="1" fill="#fff"/>
+        <g id="kBrush">
+          <path d="M86,92 L102,110 L82,82" stroke="#1f2f5c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M86,84 L58,70" stroke="#ff5fa2" stroke-width="5" stroke-linecap="round"/>
+          <rect x="52" y="64" width="11" height="7" rx="2" fill="#fff" stroke="#ff5fa2" stroke-width="2"/>
+          <circle cx="82" cy="81" r="7.5" fill="#d9a074"/>
+          <g fill="#fff"><circle cx="50" cy="74" r="4"/><circle cx="44" cy="70" r="3"/><circle cx="54" cy="79" r="2.5"/></g>
+        </g>
+      </g></g></g>
+
+      <!-- the move sign on the corner of the screen -->
+      <g id="badge" transform="translate(72,40) scale(.72)">
+        <g id="badgePulse">
+          <circle r="58" fill="#fff"/><circle id="badgeDisc" r="51" fill="#6c3df0"/>
+          <g id="icoCirc" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><g id="icoCircSpin"><path d="M26,-8 A28,28 0 1 0 22,18"/><path d="M12,-12 L27,-8 L32,-23"/></g></g>
+          <g id="icoChoo" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><g id="icoChooMove"><path d="M-30,0 H30 M-18,-13 L-31,0 L-18,13 M18,-13 L31,0 L18,13"/></g></g>
+          <g id="icoFlick" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><g id="icoFlickMove"><path d="M0,-30 V30 M-13,-18 L0,-31 L13,-18 M-13,18 L0,31 L13,18"/></g></g>
+        </g>
+      </g>
+
+      <g transform="translate(200,130) scale(8)"><use id="bigStar" href="#starP" fill="#ffd23f" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></g>
+    </svg>
+  </div>
+
+  <div class="progress" id="progress"></div>
+  <div class="controls">
+    <button class="bigbtn play" id="mainBtn" aria-label="Start">
+      <svg viewBox="0 0 48 48" id="icoPlay"><path d="M15 8 L40 24 L15 40 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 48 48" id="icoPause" style="display:none"><rect x="10" y="8" width="10" height="32" rx="3" fill="#fff"/><rect x="28" y="8" width="10" height="32" rx="3" fill="#fff"/></svg>
+      <svg viewBox="0 0 48 48" id="icoAgain" style="display:none" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg>
+    </button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="card">
+    <button class="iconbtn" id="sheetX" aria-label="Close">
+      <svg viewBox="0 0 48 48"><path d="M12 12 L36 36 M36 12 L12 36" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>
+    </button>
+    <div class="row"><span>Voice</span><div class="chips" id="voiceChips"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="off">Off</button></div></div>
+    <div class="row"><span>Which voice</span><select id="voicePick" aria-label="Which voice"></select></div>
+    <div class="row"><span>Time</span><div class="chips" id="timeChips"><button data-s="60">1 min</button><button data-s="120">2 min</button><button data-s="180">3 min</button></div></div>
+    <p class="note">Six dance rounds: three on the top teeth, then three on the bottom. The big brush shows the move: circles on the outside, back and forth on the bumpy tops, and flicks behind the teeth.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- settings ----------
+  const params = new URLSearchParams(location.search);
+  const SECS_PARAM = Number(params.get('secs')) || 0; // ?secs= for testing
+  let prefs = { voice: 'en', secs: 120 };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem('chompy-prefs')) || {}); } catch (e) {}
+  const savePrefs = () => { try { localStorage.setItem('chompy-prefs', JSON.stringify(prefs)); } catch (e) {} };
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const app = document.body;
+  const el = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+
+  // Six dance rounds: three moves on the top teeth, then the same three on the bottom teeth.
+  // circ = small circles on the outside, choo = back and forth on the chewing tops,
+  // flick = sweep away from the gums on the inside.
+  const ZONES = [];
+  ['T', 'B'].forEach(row => ['circ', 'choo', 'flick'].forEach(move => ZONES.push({ row, move })));
+  const N = ZONES.length;
+  let TOTAL = 0, ZLEN = 0;
+  const applyTime = () => { TOTAL = Math.max(12, SECS_PARAM || prefs.secs) * 1000; ZLEN = TOTAL / N; };
+  applyTime();
+  const BEAT = 500; // one brush circle per beat, 120 beats a minute
+  const COLORS = { circ: '#6c3df0', choo: '#ff5f8f', flick: '#10b3a3' };
+
+  // ---------- dance floor ----------
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) {
+    const y = 452 + r * 32, w = 50 + r * 8, x = 200 + (c - 4) * w;
+    el('path', { d: `M${x},${y} L${x + w},${y} L${200 + (c - 3) * (w + 8)},${y + 32} L${200 + (c - 4) * (w + 8)},${y + 32} Z`,
+      fill: ['#ffe53b', '#7fe0ff', '#ff8fd0', '#9cffaa'][(r + c) % 4], class: 'tile' + ((r + c) % 2 ? ' b' : '') }, $('floor'));
+  }
+
+  // ---------- the move screen ----------
+  const TEETH_X = [51, 125, 199]; // centres of the three big teeth
+  const bugColors = ['#a55eea', '#ff9f1c', '#00c2a8', '#ff4d6d', '#4f8cff', '#8bd62f'];
+  let demo = { bugs: [], faces: [], sparks: [], popped: 0 };
+  const flipY = (y, top) => top ? 196 - y : y;
+  function buildDemo(zi) {
+    const Z = ZONES[zi], top = Z.row === 'T', mv = Z.move;
+    ['demoBack', 'demoTeeth', 'demoFront', 'demoFaces', 'demoBugs', 'foam'].forEach(id => { $(id).textContent = ''; });
+    $('demoFlip').setAttribute('transform', top ? 'translate(0,196) scale(1,-1)' : '');
+    $('demoBg').setAttribute('fill', mv === 'flick' ? '#8a1a3a' : mv === 'choo' ? '#ffe2ea' : '#dff6ff');
+    $('demoGum').style.display = '';
+    ['Circ', 'Choo', 'Flick'].forEach(k => { $('br' + k).style.display = k.toLowerCase() === mv ? '' : 'none'; $('ico' + k).style.display = k.toLowerCase() === mv ? '' : 'none'; });
+    $('brChooFlip').setAttribute('transform', top ? 'scale(1,-1)' : '');
+    $('badgeDisc').setAttribute('fill', COLORS[mv]);
+    demo = { bugs: [], faces: [], sparks: [], popped: 0 };
+    TEETH_X.forEach((cx, i) => {
+      const x = cx - 31;
+      const d = mv === 'choo'
+        ? `M${x},160 L${x},84 Q${x},66 ${x + 15},66 Q${x + 24},66 ${x + 31},76 Q${x + 38},66 ${x + 47},66 Q${x + 62},66 ${x + 62},84 L${x + 62},160 Z`
+        : `M${x},160 L${x},86 Q${x},58 ${x + 31},58 Q${x + 62},58 ${x + 62},86 L${x + 62},160 Z`;
+      el('path', { d, fill: mv === 'flick' ? '#f3ecd6' : '#fffdf3', stroke: '#d9d2b8', 'stroke-width': 4, 'stroke-linejoin': 'round' }, $('demoTeeth'));
+      if (mv === 'choo') el('path', { d: `M${x + 14},80 Q${x + 31},92 ${x + 48},80`, fill: 'none', stroke: '#e3dcc2', 'stroke-width': 4, 'stroke-linecap': 'round' }, $('demoTeeth'));
+      if (mv === 'flick') el('path', { d: `M${x + 14},86 Q${x + 31},110 ${x + 48},86`, fill: 'none', stroke: '#ddd3b4', 'stroke-width': 4, 'stroke-linecap': 'round' }, $('demoTeeth'));
+      // a face on each tooth (not on the inside view, where we see the backs)
+      const fy = flipY(mv === 'choo' ? 122 : 118, top);
+      const f = el('g', { transform: `translate(${cx},${fy})` }, $('demoFaces'));
+      if (mv !== 'flick') {
+        const sad = el('g', {}, f);
+        el('circle', { cx: -11, cy: -4, r: 4.5, fill: '#3a2418' }, sad); el('circle', { cx: 11, cy: -4, r: 4.5, fill: '#3a2418' }, sad);
+        el('path', { d: 'M-9,11 Q-4,6 0,10 Q4,14 9,9', fill: 'none', stroke: '#3a2418', 'stroke-width': 3, 'stroke-linecap': 'round' }, sad);
+        const glad = el('g', { style: 'display:none' }, f);
+        el('path', { d: 'M-16,-3 Q-11,-10 -6,-3 M6,-3 Q11,-10 16,-3', fill: 'none', stroke: '#3a2418', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, glad);
+        el('path', { d: 'M-10,6 Q0,20 10,6 Z', fill: '#7a1430', stroke: '#3a2418', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, glad);
+        el('circle', { cx: -19, cy: 6, r: 5, fill: '#ff8fb8', opacity: .7 }, glad); el('circle', { cx: 19, cy: 6, r: 5, fill: '#ff8fb8', opacity: .7 }, glad);
+        demo.faces.push({ sad, glad });
+      } else demo.faces.push(null);
+      demo.sparks.push(el('use', { href: '#twP', class: 'spark', fill: '#fff', stroke: '#ffd23f', 'stroke-width': 1.2,
+        transform: `translate(${cx + 18},${flipY(78, top)}) scale(1.3)` }, $('demoFaces')));
+      // a sugar bug in disco glasses
+      const color = bugColors[(zi + i * 2) % bugColors.length];
+      const by = flipY(mv === 'choo' ? 96 : mv === 'flick' ? 104 : 84, top);
+      const pos = el('g', { transform: `translate(${cx - (mv === 'flick' ? 0 : 12)},${by})` }, $('demoBugs'));
+      const bug = el('g', { class: 'bug' }, pos);
+      bug.style.setProperty('--fx', `${(i - 1) * 90 + (i === 1 ? 60 : 0)}px`); bug.style.setProperty('--fy', `${top ? 170 : -170}px`);
+      const w = el('g', { class: 'wig' }, bug);
+      w.style.animationDelay = `${-i * .17}s`;
+      el('path', { d: 'M-6,-12 L-11,-22 M6,-12 L11,-22 M-14,6 L-22,12 M14,6 L22,12', stroke: color, 'stroke-width': 3.5, 'stroke-linecap': 'round' }, w);
+      el('circle', { cx: -11, cy: -23, r: 3.5, fill: color }, w); el('circle', { cx: 11, cy: -23, r: 3.5, fill: color }, w);
+      el('ellipse', { rx: 16, ry: 14, fill: color, stroke: '#3b1f4a', 'stroke-width': 2.5 }, w);
+      el('path', { d: 'M-14,-7 H14 L12,1 Q7,4 3,-1 H-3 Q-7,4 -12,1 Z', fill: '#222' }, w);
+      el('path', { d: 'M-10,-4 L-6,-4 M5,-4 L9,-4', stroke: '#fff', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, w);
+      el('path', { d: 'M-6,6 Q0,11 6,6', stroke: '#3b1f4a', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, w);
+      demo.bugs.push(bug);
+    });
+    if (mv === 'flick') {
+      // the tongue (or the roof of the mouth, for top teeth) sits in front, so this reads as "inside"
+      el('ellipse', { cx: 125, cy: 214, rx: 150, ry: 46, fill: top ? '#ffa9bd' : '#ff6f91', stroke: top ? '#e57f98' : '#d94c74', 'stroke-width': 4 }, $('demoFront'));
+      if (!top) el('path', { d: 'M125,176 V200', stroke: '#d94c74', 'stroke-width': 4, 'stroke-linecap': 'round' }, $('demoFront'));
+      else el('path', { d: 'M60,184 Q125,170 190,184 M80,194 Q125,184 170,194', stroke: '#e57f98', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, $('demoFront'));
+    }
+  }
+  const POP_AT = [[0.25, 2], [0.5, 0], [0.875, 1]]; // when in the spot each tooth's bug pops off
+  function popBug(i, quiet) {
+    const b = demo.bugs[i]; if (!b || b.classList.contains('gone')) return;
+    b.classList.add('gone');
+    demo.sparks[i].classList.add('on');
+    const f = demo.faces[i]; if (f) { f.sad.style.display = 'none'; f.glad.style.display = ''; }
+    if (!quiet) play(SND.pop);
+  }
+  const foamBits = [];
+  function addFoam(x, y) {
+    if (foamBits.length > 26) { const old = foamBits.shift(); old.n.remove(); }
+    const n = el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (4 + Math.random() * 7).toFixed(1) }, $('foam'));
+    foamBits.push({ n });
+  }
+
+  // ---------- progress pills ----------
+  const segs = ZONES.map(Z => {
+    const s = document.createElement('div');
+    s.className = 'seg';
+    s.innerHTML = '<div class="fill"></div><div class="star"><svg viewBox="-13 -13 26 26"><path d="M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z" fill="#ffd23f" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>';
+    $('progress').appendChild(s);
+    return s;
+  });
+
+  // ---------- sound (all generated in code, no files) ----------
+  // Every sound is drawn into a small WAV file and played with plain <audio> players,
+  // which are more dependable on iPhone/iPad than Web Audio.
+  let muted = false;
+  try { muted = localStorage.getItem('timers-muted') === '1'; } catch (e) {}
+  const VOL = 0.8, RATE = 22050;
+  function makeBuf(secs) { return new Float32Array(Math.ceil(secs * RATE)); }
+  function addTone(buf, freq, start, dur, type = 'sine', vol = 0.25, slideTo, decay = 0.0005) {
+    const s0 = Math.floor(start * RATE), n = Math.floor(dur * RATE);
+    let ph = 0;
+    for (let i = 0; i < n && s0 + i < buf.length; i++) {
+      const k = i / n, t = i / RATE;
+      const f = slideTo ? freq * Math.pow(slideTo / freq, k) : freq;
+      ph += f / RATE;
+      const x = ph % 1;
+      const w = type === 'square' ? (x < 0.5 ? 0.6 : -0.6) : type === 'triangle' ? 4 * Math.abs(x - 0.5) - 1 : Math.sin(2 * Math.PI * x);
+      const env = Math.min(1, t / 0.008) * Math.pow(decay, k);
+      buf[s0 + i] += w * vol * env;
+    }
+  }
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  function addNoise(buf, start, dur, vol, bright) {
+    const s0 = Math.floor(start * RATE), n = Math.floor(dur * RATE);
+    let last = 0;
+    for (let i = 0; i < n && s0 + i < buf.length; i++) {
+      const x = rnd() * 2 - 1;
+      const y = bright ? x - last : (last + x) / 2; last = x;
+      buf[s0 + i] += y * vol * Math.pow(0.002, i / n);
+    }
+  }
+  const BUFS = {};
+  function toWavUrl(buf) {
+    const n = buf.length, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] * VOL)) * 32767, true);
+    const url = URL.createObjectURL(new Blob([ab], { type: 'audio/wav' }));
+    BUFS[url] = buf; // kept for the Web Audio backup
+    return url;
+  }
+  const NOTE = n => 440 * Math.pow(2, (n - 69) / 12); // MIDI note number to pitch
+  const SND = {};
+  (function buildSounds() {
+    let b = makeBuf(0.4); addTone(b, 660, 0.02, 0.14, 'sine', 0.4); addTone(b, 990, 0.15, 0.22, 'sine', 0.4); SND.beep = toWavUrl(b);
+    b = makeBuf(0.5); addTone(b, 330, 0, 0.45, 'square', 0.25, 990); SND.start = toWavUrl(b);
+    b = makeBuf(0.35); addTone(b, 300, 0, 0.16, 'sine', 0.5, 1400, 0.05); addTone(b, 900, 0.12, 0.14, 'sine', 0.3, 1900, 0.05); SND.pop = toWavUrl(b);
+    b = makeBuf(0.7); [76, 79, 84].forEach((n, i) => addTone(b, NOTE(n), i * 0.09, 0.3, 'square', 0.14, null, 0.03)); addTone(b, 200, 0, 0.4, 'sine', 0.3, 90, 0.05); SND.next = toWavUrl(b);
+    b = makeBuf(0.6); [520, 640, 540, 680, 560, 720].forEach((f, i) => addTone(b, f, i * 0.075, 0.07, 'sine', 0.35, f * 1.3, 0.2)); SND.giggle = toWavUrl(b);
+    b = makeBuf(3.2);
+    [[72, 0], [76, 0.12], [79, 0.24], [84, 0.36]].forEach(([n, t]) => addTone(b, NOTE(n), t, 0.3, 'square', 0.16, null, 0.05));
+    [72, 76, 79, 84].forEach(n => addTone(b, NOTE(n), 0.55, 1.4, 'triangle', 0.18, null, 0.01));
+    [[79, 1.5], [81, 1.65], [79, 1.8], [76, 1.95], [79, 2.1], [84, 2.35]].forEach(([n, t]) => addTone(b, NOTE(n), t, 0.3, 'square', 0.13, null, 0.02));
+    addTone(b, NOTE(84), 2.35, 0.8, 'triangle', 0.15, null, 0.01);
+    for (let t = 1.5; t < 2.4; t += 0.15) addNoise(b, t, 0.05, 0.12, true);
+    SND.fanfare = toWavUrl(b);
+    // the party track: 16 bars at 120 beats a minute (one beat = one brush circle), loops forever.
+    // Bars 1-8 are the tune; bars 9-16 play it again an octave up with a harmony and extra claps.
+    const beat = 0.5, bars = 16;
+    b = makeBuf(beat * 4 * bars);
+    const chords = [[48, 0, 4, 7], [45, 0, 3, 7], [41, 0, 4, 7], [43, 0, 4, 7]]; // C, A minor, F, G
+    const hook = [
+      [0, null, 4, 7, null, 7, 9, 7], [9, null, 7, 4, null, 4, 7, null],
+      [5, null, 9, 12, null, 12, 9, 5], [7, 7, 11, 14, null, 12, 11, null]];
+    for (let bar = 0; bar < bars; bar++) {
+      const [r, ...tri] = chords[bar % 4], t0 = bar * beat * 4, hi = bar >= 8, last = bar % 8 === 7;
+      for (let q = 0; q < 4; q++) {
+        const t = t0 + q * beat;
+        addTone(b, 160, t, 0.18, 'sine', 0.7, 42, 0.01);                                 // kick on every beat
+        if (q % 2 || (hi && bar % 4 === 3)) { addNoise(b, t, 0.14, 0.3, false); addNoise(b, t + 0.012, 0.1, 0.2, true); } // claps
+        addNoise(b, t + beat / 2, 0.07, 0.13, true);                                     // open hi-hat between beats
+        addNoise(b, t + beat / 4, 0.02, 0.05, true); addNoise(b, t + beat * 0.75, 0.02, 0.05, true);
+        addTone(b, NOTE(r - 12), t, beat * 0.42, 'triangle', 0.34, null, 0.05);          // bass: low, then up an octave
+        addTone(b, NOTE(r), t + beat / 2, beat * 0.32, 'triangle', 0.28, null, 0.05);
+        tri.forEach(n => addTone(b, NOTE(r + 12 + n), t + beat / 2, beat * 0.3, 'square', 0.035, null, 0.02)); // chord stabs
+      }
+      hook[bar % 4].forEach((n, e) => {
+        if (n === null) return;
+        const t = t0 + e * beat / 2;
+        addTone(b, NOTE(72 + n + (hi ? 12 : 0)), t, beat * 0.45, 'square', hi ? 0.075 : 0.09, null, 0.03);
+        addTone(b, NOTE(72 + n), t, beat * 0.45, 'triangle', 0.1, null, 0.03);
+        if (hi) addTone(b, NOTE(72 + n + (n % 12 === 0 || n % 12 === 5 || n % 12 === 7 ? 4 : 3)), t, beat * 0.4, 'triangle', 0.06, null, 0.03);
+      });
+      if (last) { // drum roll and a "whoo!" into the next part
+        for (let k = 0; k < 8; k++) addNoise(b, t0 + beat * 3 + k * beat / 8, 0.05, 0.1 + k * 0.025, false);
+        addTone(b, 500, t0 + beat * 3, beat, 'sine', 0.16, 1500, 0.4);
+      }
+    }
+    for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * 1.8); // make the music louder without harsh clipping
+    SND.music = toWavUrl(b);
+  })();
+  const SILENT = toWavUrl(makeBuf(0.05));
+  const newPlayer = () => {
+    const a = new Audio(); a.setAttribute('playsinline', ''); a.preload = 'auto'; a.unlocked = false;
+    a.addEventListener('error', audioFailed);
+    return a;
+  };
+  // Backup for places that block <audio> players (some in-app previews do): play the same sounds
+  // through Web Audio instead. It only takes over after an <audio> player reports a failure.
+  let wa = null, waOn = false, waSong = null, musicWanted = false, musicVol = 1;
+  function waCtx() {
+    try {
+      if (!wa) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; wa = new AC(); }
+      if (wa.state !== 'running') { const pr = wa.resume(); if (pr) pr.catch(() => {}); }
+    } catch (e) { return null; }
+    return wa;
+  }
+  function waPlay(url, loop) {
+    const c = waCtx(), f = BUFS[url];
+    if (!c || !f) return null;
+    try {
+      const ab = c.createBuffer(1, f.length, RATE); ab.getChannelData(0).set(f);
+      const src = c.createBufferSource(), g = c.createGain();
+      src.buffer = ab; src.loop = !!loop; g.gain.value = VOL * (loop ? musicVol : 1);
+      src.connect(g); g.connect(c.destination); src.start();
+      return { src, g };
+    } catch (e) { return null; }
+  }
+  function waStopSong() { if (waSong) { try { waSong.src.stop(); } catch (e) {} waSong = null; } }
+  function audioFailed() {
+    if (waOn) return;
+    waOn = true;
+    if (musicWanted && !muted) music(true);
+  }
+  const badPlay = e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') audioFailed(); };
+  function setMusicVol(v) {
+    musicVol = v;
+    try { musicPlayer.volume = v; } catch (e) {}
+    if (waSong) try { waSong.g.gain.value = VOL * v; } catch (e) {}
+  }
+  const players = Array.from({ length: 4 }, newPlayer);
+  const musicPlayer = newPlayer();
+  let nextPlayer = 0;
+  // Called on every tap: unlock any player not yet unlocked, and ask iOS to play through the silent switch.
+  function ensureAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (waOn) { waCtx(); return; }
+    players.concat(musicPlayer).forEach(a => {
+      if (a.unlocked || !a.paused) return;
+      try { a.src = SILENT; const pr = a.play(); if (pr) pr.then(() => { a.unlocked = true; }).catch(badPlay); else a.unlocked = true; } catch (e) {}
+    });
+  }
+  ['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => { if (!muted) ensureAudio(); }, true));
+  function play(url) {
+    if (muted || !url) return;
+    if (waOn) { waPlay(url); return; }
+    let a = players.find(p => p.paused || p.ended);
+    if (!a) { a = players[nextPlayer]; nextPlayer = (nextPlayer + 1) % players.length; }
+    try { a.src = url; a.currentTime = 0; const pr = a.play(); if (pr) pr.catch(badPlay); } catch (e) {}
+  }
+  function music(on) {
+    musicWanted = on;
+    const a = musicPlayer;
+    if (waOn) { waStopSong(); if (on && !muted) waSong = waPlay(SND.music, true); return; }
+    try {
+      if (on && !muted) {
+        if (a.dataset.song !== '1') { a.src = SND.music; a.loop = true; a.dataset.song = '1'; }
+        a.volume = musicVol;
+        const pr = a.play(); if (pr) pr.catch(badPlay);
+      } else a.pause();
+    } catch (e) {}
+  }
+  function stopLive() { musicWanted = false; waStopSong(); players.concat(musicPlayer).forEach(a => { try { a.pause(); } catch (e) {} }); }
+
+  // ---------- spoken cues (English or Spanish) ----------
+  const LINES = {
+    en: {
+      where: ['Top teeth! Go all the way across.', 'Now the bumpy tops of your top teeth!', 'Now behind your top teeth!',
+        'Bottom teeth! Go all the way across.', 'The bumpy tops of your bottom teeth!', 'Last dance! Behind your bottom teeth!'],
+      move: { circ: 'Wiggle circles!', choo: 'Choo choo, back and forth!', flick: 'Flick, flick, flick!' },
+      done: 'Every tooth got a turn! Great dancing!',
+    },
+    es: {
+      where: ['¡Los dientes de arriba! De un lado al otro.', '¡Ahora las muelas de arriba, por encima!', '¡Ahora por detrás de los dientes de arriba!',
+        '¡Los dientes de abajo! De un lado al otro.', '¡Las muelas de abajo, por encima!', '¡El último baile! ¡Por detrás de los dientes de abajo!'],
+      move: { circ: '¡Circulitos!', choo: '¡Chu chu, adelante y atrás!', flick: '¡Barre, barre, barre!' },
+      done: '¡Todos los dientes brillan! ¡Qué buen baile!',
+    },
+  };
+  // The voices come from the phone or tablet itself, so the list differs from device to device.
+  const voicesFor = lang => { try { return speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang)); } catch (e) { return []; } };
+  function fillVoices() {
+    const sel = $('voicePick'), vs = voicesFor(prefs.voice);
+    sel.textContent = '';
+    vs.forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name.replace(/\s*\(.*\)$/, ''); sel.appendChild(o); });
+    sel.disabled = !vs.length;
+    if (!vs.length) { const o = document.createElement('option'); o.textContent = prefs.voice === 'off' ? 'Off' : 'No voices found'; sel.appendChild(o); }
+    else if (vs.some(v => v.name === prefs.voiceName)) sel.value = prefs.voiceName;
+  }
+  try { speechSynthesis.addEventListener('voiceschanged', fillVoices); } catch (e) {}
+  function say(text) {
+    if (muted || !text || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = prefs.voice === 'es' ? 'es-MX' : 'en-US';
+      u.rate = 1; u.pitch = 1.1;
+      const vs = voicesFor(prefs.voice);
+      const v = vs.find(v => v.name === prefs.voiceName) || vs[0];
+      if (v) u.voice = v;
+      u.onstart = () => setMusicVol(0.35);
+      u.onend = u.onerror = () => setMusicVol(1);
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
+  try { speechSynthesis.getVoices(); } catch (e) {}
+  function sayZone(i) { const L = LINES[prefs.voice]; if (L) say(L.where[i] + ' ' + L.move[ZONES[i].move]); }
+
+  function renderMute() {
+    $('soundOn').style.display = muted ? 'none' : '';
+    $('soundOff').style.display = muted ? '' : 'none';
+    $('muteBtn').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+  $('muteBtn').addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('timers-muted', muted ? '1' : '0'); } catch (e) {}
+    if (!muted) { ensureAudio(); play(SND.beep); if (state === 'running') music(true); }
+    else { stopLive(); hush(); }
+    renderMute();
+  });
+  renderMute();
+
+  // ---------- keep the screen awake while brushing ----------
+  let wakeLock = null;
+  async function lockScreen() {
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+  }
+  function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && state === 'running') lockScreen();
+    if (document.hidden && state === 'running') pause();
+  });
+
+  // ---------- timer ----------
+  let state = 'ready', elapsed = 0, lastNow = 0, zone = -1, foamAt = 0;
+  function setState(s) {
+    state = s;
+    app.className = s;
+    $('icoPlay').style.display = s === 'ready' || s === 'paused' ? '' : 'none';
+    $('icoPause').style.display = s === 'running' ? '' : 'none';
+    $('icoAgain').style.display = s === 'done' ? '' : 'none';
+    $('mainBtn').className = 'bigbtn ' + (s === 'running' ? 'pause' : s === 'done' ? 'again' : 'play');
+    $('mainBtn').setAttribute('aria-label', s === 'running' ? 'Pause' : s === 'done' ? 'Again' : s === 'paused' ? 'Keep going' : 'Start');
+  }
+  function enterZone(i, quiet) {
+    zone = i;
+    const Z = ZONES[i];
+    app.dataset.move = Z.move;
+    foamBits.length = 0;
+    buildDemo(i);
+    segs.forEach((s, k) => { s.classList.toggle('full', k < i); s.classList.toggle('now', k === i); s.firstChild.style.width = k < i ? '100%' : '0'; });
+    if (!quiet) { play(i === 0 ? SND.start : SND.next); sayZone(i); }
+  }
+  function reset() {
+    elapsed = 0; confetti.stop(); stopLive(); hush();
+    enterZone(0, true);
+    draw();
+    setState('ready');
+  }
+  function start() {
+    ensureAudio();
+    applyTime();
+    elapsed = 0; lastNow = performance.now();
+    setState('running');
+    enterZone(0);
+    music(true);
+    lockScreen();
+  }
+  function pause() { setState('paused'); music(false); hush(); unlockScreen(); }
+  function finish() {
+    segs.forEach(s => { s.classList.add('full'); s.classList.remove('now'); s.firstChild.style.width = '100%'; });
+    setState('done');
+    music(false);
+    play(SND.fanfare);
+    const L = LINES[prefs.voice]; if (L) setTimeout(() => { if (state === 'done') say(L.done); }, 1400);
+    confetti.start();
+    unlockScreen();
+    ['gArmL', 'gArmR', 'kArm'].forEach(id => $(id).setAttribute('transform', id === 'gArmR' ? 'rotate(30 86 92)' : id === 'gArmL' ? 'rotate(-30 34 92)' : 'rotate(30 37 93)'));
+    ['gecko', 'kid', 'gHead'].forEach(id => $(id).removeAttribute('transform'));
+  }
+  $('mainBtn').addEventListener('click', () => {
+    if (state === 'ready') start();
+    else if (state === 'running') pause();
+    else if (state === 'paused') { ensureAudio(); lastNow = performance.now(); setState('running'); music(true); lockScreen(); }
+    else reset();
+  });
+  // tap the dancers or the teeth for a giggle
+  ['gecko', 'kid', 'demo'].forEach(id => $(id).addEventListener('click', () => { ensureAudio(); play(SND.giggle); }));
+
+  // Draw everything for the current moment. Runs once per animation frame while brushing.
+  function draw() {
+    const zi = Math.min(N - 1, Math.floor(elapsed / ZLEN));
+    if (zi !== zone) enterZone(zi);
+    const Z = ZONES[zi], top = Z.row === 'T', mv = Z.move;
+    const p = Math.min(1, (elapsed - zi * ZLEN) / ZLEN);
+    const beats = elapsed / BEAT, th = beats * 2 * Math.PI;
+    const sin = Math.sin(th), cos = Math.cos(th);
+    segs[zi].firstChild.style.width = (p * 100).toFixed(1) + '%';
+    POP_AT.forEach(([at, i]) => { if (p >= at) popBug(i, state !== 'running'); });
+
+    // the big brush
+    const travel = 0.5 - 0.5 * Math.cos(4 * Math.PI * p); // across the three teeth and back, twice
+    let bx, by, rot = 0;
+    if (mv === 'circ') { bx = 51 + 148 * travel + 15 * cos; by = flipY(104 + 15 * sin, top); }
+    else if (mv === 'choo') { bx = 125 + 46 * sin; by = flipY(70, top); }
+    else { bx = 51 + 148 * travel; by = flipY(112 - 22 * (0.5 - 0.5 * cos), top); rot = (top ? -1 : 1) * 6 * sin; }
+    $('brushAt').setAttribute('transform', `translate(${bx.toFixed(1)},${by.toFixed(1)}) rotate(${rot.toFixed(1)})`);
+    if (state === 'running' && elapsed - foamAt > 260) {
+      foamAt = elapsed;
+      addFoam(bx + (Math.random() - .5) * 60, mv === 'choo' ? flipY(74, top) : by + (Math.random() - .5) * 44);
+    }
+
+    // the move sign
+    const pulse = 1 + 0.07 * Math.max(0, Math.cos(th));
+    $('badgePulse').setAttribute('transform', `scale(${pulse.toFixed(3)})`);
+    $('icoCircSpin').setAttribute('transform', `rotate(${(beats * 360 % 360).toFixed(1)})`);
+    $('icoChooMove').setAttribute('transform', `translate(${(9 * sin).toFixed(1)},0)`);
+    $('icoFlickMove').setAttribute('transform', `translate(0,${(9 * sin).toFixed(1)})`);
+
+    // the dancers do the same move with their arms
+    const hop = -9 * Math.abs(Math.sin(th / 2));
+    let aL, aR, lean = 0;
+    if (mv === 'circ') { aL = beats * 360; aR = -beats * 360; }
+    else if (mv === 'choo') { aL = 50 * sin - 40; aR = 50 * sin + 40; lean = 5 * sin; }
+    else { aL = 35 + 45 * sin; aR = -35 - 45 * sin; }
+    $('gecko').setAttribute('transform', `translate(${lean.toFixed(1)},${hop.toFixed(1)})`);
+    $('gArmL').setAttribute('transform', `rotate(${aL.toFixed(1)} 34 92)`);
+    $('gArmR').setAttribute('transform', `rotate(${aR.toFixed(1)} 86 92)`);
+    $('gHead').setAttribute('transform', `rotate(${(5 * sin).toFixed(1)} 60 70)`);
+    $('kid').setAttribute('transform', `translate(${(-lean).toFixed(1)},${(-9 - hop).toFixed(1)})`);
+    $('kArm').setAttribute('transform', `rotate(${aL.toFixed(1)} 37 93)`);
+    $('kBrush').setAttribute('transform', mv === 'choo' ? `translate(${(3 * sin).toFixed(1)},0)` : mv === 'circ' ? `translate(${(2 * cos).toFixed(1)},${(2 * sin).toFixed(1)})` : `translate(0,${(3 * sin).toFixed(1)})`);
+  }
+  function frame(now) {
+    if (state === 'running') {
+      elapsed += Math.min(100, now - lastNow);
+      lastNow = now;
+      if (elapsed >= TOTAL) finish(); else draw();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- grown-up settings ----------
+  function renderChips() {
+    document.querySelectorAll('#voiceChips button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs.voice));
+    document.querySelectorAll('#timeChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.s) === prefs.secs));
+  }
+  $('gearBtn').addEventListener('click', () => { if (state === 'running') pause(); renderChips(); fillVoices(); $('sheet').hidden = false; });
+  $('sheetX').addEventListener('click', () => { $('sheet').hidden = true; });
+  $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
+  $('voiceChips').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; prefs.voice = v; savePrefs(); renderChips(); fillVoices(); if (v !== 'off') say(LINES[v].move.circ); });
+  $('voicePick').addEventListener('change', e => { prefs.voiceName = e.target.value; savePrefs(); const L = LINES[prefs.voice]; if (L) say(L.done); });
+  $('timeChips').addEventListener('click', e => { const s = Number(e.target.dataset.s); if (!s) return; prefs.secs = s; savePrefs(); renderChips(); if (state !== 'running') { applyTime(); reset(); } });
+
+  // ---------- confetti ----------
+  const confetti = (() => {
+    const cv = $('confetti'), c = cv.getContext('2d');
+    let bits = [], raf = 0;
+    const cols = ['#ffd23f', '#ff5fa2', '#4fc3f7', '#9cffaa', '#fff', '#b388ff'];
+    function size() { cv.width = innerWidth; cv.height = innerHeight; }
+    function tick() {
+      c.clearRect(0, 0, cv.width, cv.height);
+      bits.forEach(b => {
+        b.x += b.vx; b.y += b.vy; b.vy += 0.05; b.r += b.vr;
+        if (b.y > cv.height + 20) { b.y = -20; b.x = Math.random() * cv.width; b.vy = 2 + Math.random() * 3; }
+        c.save(); c.translate(b.x, b.y); c.rotate(b.r); c.fillStyle = b.c;
+        c.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); c.restore();
+      });
+      raf = requestAnimationFrame(tick);
+    }
+    return {
+      start() {
+        size(); cancelAnimationFrame(raf);
+        bits = Array.from({ length: 110 }, () => ({ x: Math.random() * cv.width, y: -Math.random() * cv.height, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, r: Math.random() * 6, vr: (Math.random() - .5) * .3, s: 8 + Math.random() * 10, c: cols[Math.floor(Math.random() * cols.length)] }));
+        tick();
+      },
+      stop() { cancelAnimationFrame(raf); bits = []; c.clearRect(0, 0, cv.width, cv.height); },
+    };
+  })();
+
+  // test hooks: ?t=seconds jumps ahead, ?still=1 holds that moment
+  reset();
+  const T0 = Number(params.get('t')) || 0;
+  if (T0) { elapsed = T0 * 1000; if (elapsed >= TOTAL) finish(); else { setState(params.get('still') ? 'paused' : 'running'); draw(); lastNow = performance.now(); } }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
