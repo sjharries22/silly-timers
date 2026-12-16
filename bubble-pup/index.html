@@ -106,6 +106,7 @@
   #sheet .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   #sheet .chips button { font: inherit; font-size: 16px; border: 3px solid #d7cff5; background: #f4f1ff; color: #33265c; border-radius: 999px; padding: 10px 14px; min-height: 48px; cursor: pointer; }
   #sheet .chips button.on { background: #6c3df0; border-color: #6c3df0; color: #fff; }
+  #sheet select { font: inherit; font-size: 16px; min-height: 48px; max-width: 62%; border: 3px solid #d7cff5; background: #f4f1ff; color: #33265c; border-radius: 16px; padding: 8px 10px; }
   #sheet .note { font-size: 14px; line-height: 1.4; color: #6a5f8f; margin: 10px 0 0; }
   #sheetX { position: absolute; right: -14px; top: -14px; width: 60px; height: 60px; }
   #sheetX svg { width: 30px; height: 30px; }
@@ -211,6 +212,7 @@
       <svg viewBox="0 0 48 48"><path d="M12 12 L36 36 M36 12 L12 36" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>
     </button>
     <div class="row"><span>Voice</span><div class="chips" id="voiceChips"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="off">Off</button></div></div>
+    <div class="row"><span>Which voice</span><select id="voicePick" aria-label="Which voice"></select></div>
     <div class="row"><span>Time</span><div class="chips" id="timeChips"><button data-s="60">1 min</button><button data-s="120">2 min</button><button data-s="180">3 min</button></div></div>
     <p class="note">Brush where the pup is: across the top teeth, then back along the bottom. Each tooth gets the same share of the time.</p>
   </div>
@@ -347,6 +349,7 @@
       buf[s0 + i] += y * vol * Math.pow(0.002, i / n);
     }
   }
+  const BUFS = {};
   function toWavUrl(buf) {
     const n = buf.length, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
     const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
@@ -355,7 +358,9 @@
     v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
     str(36, 'data'); v.setUint32(40, n * 2, true);
     for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] * VOL)) * 32767, true);
-    return URL.createObjectURL(new Blob([ab], { type: 'audio/wav' }));
+    const url = URL.createObjectURL(new Blob([ab], { type: 'audio/wav' }));
+    BUFS[url] = buf; // kept for the Web Audio backup
+    return url;
   }
   const NOTE = n => 440 * Math.pow(2, (n - 69) / 12); // MIDI note number to pitch
   const SND = {};
@@ -395,56 +400,110 @@
       tunes[bar % 4].forEach((s, e) => { if (s !== null) addTone(b, NOTE(72 + s), t0 + e * beat / 2, beat * 0.42, 'square', 0.085, null, 0.03); });
       if (bar % 4 === 3) { addTone(b, 700, t0 + beat * 3, beat * .5, 'sine', 0.12, 1100, 0.3); addTone(b, 1100, t0 + beat * 3.5, beat * .5, 'sine', 0.12, 700, 0.3); } // a little siren
     }
+    for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * 1.8); // make the music louder without harsh clipping
     SND.music = toWavUrl(b);
   })();
   const SILENT = toWavUrl(makeBuf(0.05));
-  const newPlayer = () => { const a = new Audio(); a.setAttribute('playsinline', ''); a.preload = 'auto'; a.unlocked = false; return a; };
+  const newPlayer = () => {
+    const a = new Audio(); a.setAttribute('playsinline', ''); a.preload = 'auto'; a.unlocked = false;
+    a.addEventListener('error', audioFailed);
+    return a;
+  };
+  // Backup for places that block <audio> players (some in-app previews do): play the same sounds
+  // through Web Audio instead. It only takes over after an <audio> player reports a failure.
+  let wa = null, waOn = false, waSong = null, musicWanted = false, musicVol = 1;
+  function waCtx() {
+    try {
+      if (!wa) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; wa = new AC(); }
+      if (wa.state !== 'running') { const pr = wa.resume(); if (pr) pr.catch(() => {}); }
+    } catch (e) { return null; }
+    return wa;
+  }
+  function waPlay(url, loop) {
+    const c = waCtx(), f = BUFS[url];
+    if (!c || !f) return null;
+    try {
+      const ab = c.createBuffer(1, f.length, RATE); ab.getChannelData(0).set(f);
+      const src = c.createBufferSource(), g = c.createGain();
+      src.buffer = ab; src.loop = !!loop; g.gain.value = VOL * (loop ? musicVol : 1);
+      src.connect(g); g.connect(c.destination); src.start();
+      return { src, g };
+    } catch (e) { return null; }
+  }
+  function waStopSong() { if (waSong) { try { waSong.src.stop(); } catch (e) {} waSong = null; } }
+  function audioFailed() {
+    if (waOn) return;
+    waOn = true;
+    if (musicWanted && !muted) music(true);
+  }
+  const badPlay = e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') audioFailed(); };
+  function setMusicVol(v) {
+    musicVol = v;
+    try { musicPlayer.volume = v; } catch (e) {}
+    if (waSong) try { waSong.g.gain.value = VOL * v; } catch (e) {}
+  }
   const players = Array.from({ length: 4 }, newPlayer);
   const musicPlayer = newPlayer();
   let nextPlayer = 0;
   // Called on every tap: unlock any player not yet unlocked, and ask iOS to play through the silent switch.
   function ensureAudio() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (waOn) { waCtx(); return; }
     players.concat(musicPlayer).forEach(a => {
       if (a.unlocked || !a.paused) return;
-      try { a.src = SILENT; const pr = a.play(); if (pr) pr.then(() => { a.unlocked = true; }).catch(() => {}); else a.unlocked = true; } catch (e) {}
+      try { a.src = SILENT; const pr = a.play(); if (pr) pr.then(() => { a.unlocked = true; }).catch(badPlay); else a.unlocked = true; } catch (e) {}
     });
   }
   ['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => { if (!muted) ensureAudio(); }, true));
   function play(url) {
     if (muted || !url) return;
+    if (waOn) { waPlay(url); return; }
     let a = players.find(p => p.paused || p.ended);
     if (!a) { a = players[nextPlayer]; nextPlayer = (nextPlayer + 1) % players.length; }
-    try { a.src = url; a.currentTime = 0; const pr = a.play(); if (pr) pr.catch(() => {}); } catch (e) {}
+    try { a.src = url; a.currentTime = 0; const pr = a.play(); if (pr) pr.catch(badPlay); } catch (e) {}
   }
   function music(on) {
+    musicWanted = on;
     const a = musicPlayer;
+    if (waOn) { waStopSong(); if (on && !muted) waSong = waPlay(SND.music, true); return; }
     try {
       if (on && !muted) {
         if (a.dataset.song !== '1') { a.src = SND.music; a.loop = true; a.dataset.song = '1'; }
-        a.volume = 0.7;
-        const pr = a.play(); if (pr) pr.catch(() => {});
+        a.volume = musicVol;
+        const pr = a.play(); if (pr) pr.catch(badPlay);
       } else a.pause();
     } catch (e) {}
   }
-  function stopLive() { players.concat(musicPlayer).forEach(a => { try { a.pause(); } catch (e) {} }); }
+  function stopLive() { musicWanted = false; waStopSong(); players.concat(musicPlayer).forEach(a => { try { a.pause(); } catch (e) {} }); }
 
   // ---------- spoken cues (English or Spanish) ----------
   const LINES = {
     en: { q: ['Top teeth! Brush where the pup is. Little circles!', 'Keep going! Top teeth, other side!', 'Now the bottom teeth! Little circles!', 'Almost there! Bottom teeth, other side!'], done: 'Every tooth is rescued! Awoo!' },
     es: { q: ['¡Los dientes de arriba! Cepilla donde está el perrito. ¡Circulitos!', '¡Sigue! ¡Arriba, del otro lado!', '¡Ahora los dientes de abajo! ¡Circulitos!', '¡Ya casi! ¡Abajo, del otro lado!'], done: '¡Todos los dientes están a salvo! ¡Auuu!' },
   };
+  // The voices come from the phone or tablet itself, so the list differs from device to device.
+  const voicesFor = lang => { try { return speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang)); } catch (e) { return []; } };
+  function fillVoices() {
+    const sel = $('voicePick'), vs = voicesFor(prefs.voice);
+    sel.textContent = '';
+    vs.forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name.replace(/\s*\(.*\)$/, ''); sel.appendChild(o); });
+    sel.disabled = !vs.length;
+    if (!vs.length) { const o = document.createElement('option'); o.textContent = prefs.voice === 'off' ? 'Off' : 'No voices found'; sel.appendChild(o); }
+    else if (vs.some(v => v.name === prefs.voiceName)) sel.value = prefs.voiceName;
+  }
+  try { speechSynthesis.addEventListener('voiceschanged', fillVoices); } catch (e) {}
   function say(text) {
     if (muted || !text || !('speechSynthesis' in window)) return;
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = prefs.voice === 'es' ? 'es-MX' : 'en-US';
-      u.rate = 1; u.pitch = 1.25;
-      const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(prefs.voice));
+      u.rate = 1; u.pitch = 1.1;
+      const vs = voicesFor(prefs.voice);
+      const v = vs.find(v => v.name === prefs.voiceName) || vs[0];
       if (v) u.voice = v;
-      u.onstart = () => { try { musicPlayer.volume = 0.25; } catch (e) {} };
-      u.onend = u.onerror = () => { try { musicPlayer.volume = 0.7; } catch (e) {} };
+      u.onstart = () => setMusicVol(0.35);
+      u.onend = u.onerror = () => setMusicVol(1);
       speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -597,10 +656,11 @@
     document.querySelectorAll('#voiceChips button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs.voice));
     document.querySelectorAll('#timeChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.s) === prefs.secs));
   }
-  $('gearBtn').addEventListener('click', () => { if (state === 'running') pause(); renderChips(); $('sheet').hidden = false; });
+  $('gearBtn').addEventListener('click', () => { if (state === 'running') pause(); renderChips(); fillVoices(); $('sheet').hidden = false; });
   $('sheetX').addEventListener('click', () => { $('sheet').hidden = true; });
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
-  $('voiceChips').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; prefs.voice = v; savePrefs(); renderChips(); if (v !== 'off') say(LINES[v].q[0]); });
+  $('voiceChips').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; prefs.voice = v; savePrefs(); renderChips(); fillVoices(); if (v !== 'off') say(LINES[v].q[0]); });
+  $('voicePick').addEventListener('change', e => { prefs.voiceName = e.target.value; savePrefs(); const L = LINES[prefs.voice]; if (L) say(L.done); });
   $('timeChips').addEventListener('click', e => { const s = Number(e.target.dataset.s); if (!s) return; prefs.secs = s; savePrefs(); renderChips(); if (state !== 'running') { applyTime(); reset(); } });
 
   // ---------- confetti ----------

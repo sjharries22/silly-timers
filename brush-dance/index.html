@@ -100,6 +100,7 @@
   #sheet .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   #sheet .chips button { font: inherit; font-size: 16px; border: 3px solid #d7cff5; background: #f4f1ff; color: #33265c; border-radius: 999px; padding: 10px 14px; min-height: 48px; cursor: pointer; }
   #sheet .chips button.on { background: #6c3df0; border-color: #6c3df0; color: #fff; }
+  #sheet select { font: inherit; font-size: 16px; min-height: 48px; max-width: 62%; border: 3px solid #d7cff5; background: #f4f1ff; color: #33265c; border-radius: 16px; padding: 8px 10px; }
   #sheet .note { font-size: 14px; line-height: 1.4; color: #6a5f8f; margin: 10px 0 0; }
   #sheetX { position: absolute; right: -14px; top: -14px; width: 60px; height: 60px; }
   #sheetX svg { width: 30px; height: 30px; }
@@ -261,6 +262,7 @@
       <svg viewBox="0 0 48 48"><path d="M12 12 L36 36 M36 12 L12 36" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>
     </button>
     <div class="row"><span>Voice</span><div class="chips" id="voiceChips"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="off">Off</button></div></div>
+    <div class="row"><span>Which voice</span><select id="voicePick" aria-label="Which voice"></select></div>
     <div class="row"><span>Time</span><div class="chips" id="timeChips"><button data-s="60">1 min</button><button data-s="120">2 min</button><button data-s="180">3 min</button></div></div>
     <p class="note">Six dance rounds: three on the top teeth, then three on the bottom. The big brush shows the move: circles on the outside, back and forth on the bumpy tops, and flicks behind the teeth.</p>
   </div>
@@ -419,6 +421,7 @@
       buf[s0 + i] += y * vol * Math.pow(0.002, i / n);
     }
   }
+  const BUFS = {};
   function toWavUrl(buf) {
     const n = buf.length, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
     const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
@@ -427,7 +430,9 @@
     v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
     str(36, 'data'); v.setUint32(40, n * 2, true);
     for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] * VOL)) * 32767, true);
-    return URL.createObjectURL(new Blob([ab], { type: 'audio/wav' }));
+    const url = URL.createObjectURL(new Blob([ab], { type: 'audio/wav' }));
+    BUFS[url] = buf; // kept for the Web Audio backup
+    return url;
   }
   const NOTE = n => 440 * Math.pow(2, (n - 69) / 12); // MIDI note number to pitch
   const SND = {};
@@ -444,57 +449,113 @@
     addTone(b, NOTE(84), 2.35, 0.8, 'triangle', 0.15, null, 0.01);
     for (let t = 1.5; t < 2.4; t += 0.15) addNoise(b, t, 0.05, 0.12, true);
     SND.fanfare = toWavUrl(b);
-    // a disco loop: 8 bars at 120 beats a minute, so one beat is one brush circle
-    const beat = 0.5, bars = 8;
+    // the party track: 16 bars at 120 beats a minute (one beat = one brush circle), loops forever.
+    // Bars 1-8 are the tune; bars 9-16 play it again an octave up with a harmony and extra claps.
+    const beat = 0.5, bars = 16;
     b = makeBuf(beat * 4 * bars);
-    const roots = [45, 45, 41, 41, 48, 48, 43, 43]; // A minor, F, C, G
-    const riff = [[12, 0], [15, .5], [12, 1], [19, 1.5], [17, 2], [15, 2.5], [12, 3], [10, 3.5]];
+    const chords = [[48, 0, 4, 7], [45, 0, 3, 7], [41, 0, 4, 7], [43, 0, 4, 7]]; // C, A minor, F, G
+    const hook = [
+      [0, null, 4, 7, null, 7, 9, 7], [9, null, 7, 4, null, 4, 7, null],
+      [5, null, 9, 12, null, 12, 9, 5], [7, 7, 11, 14, null, 12, 11, null]];
     for (let bar = 0; bar < bars; bar++) {
-      const r = roots[bar], t0 = bar * beat * 4;
+      const [r, ...tri] = chords[bar % 4], t0 = bar * beat * 4, hi = bar >= 8, last = bar % 8 === 7;
       for (let q = 0; q < 4; q++) {
         const t = t0 + q * beat;
-        addTone(b, 150, t, 0.16, 'sine', 0.6, 45, 0.01);                      // kick on every beat
-        if (q % 2) addNoise(b, t, 0.12, 0.2, false);                           // clap on 2 and 4
-        addNoise(b, t + beat / 2, 0.04, 0.1, true);                            // hi-hat between beats
-        addTone(b, NOTE(r - 12), t, beat * 0.4, 'triangle', 0.3, null, 0.05);  // bass jumps an octave
-        addTone(b, NOTE(r), t + beat / 2, beat * 0.3, 'triangle', 0.24, null, 0.05);
+        addTone(b, 160, t, 0.18, 'sine', 0.7, 42, 0.01);                                 // kick on every beat
+        if (q % 2 || (hi && bar % 4 === 3)) { addNoise(b, t, 0.14, 0.3, false); addNoise(b, t + 0.012, 0.1, 0.2, true); } // claps
+        addNoise(b, t + beat / 2, 0.07, 0.13, true);                                     // open hi-hat between beats
+        addNoise(b, t + beat / 4, 0.02, 0.05, true); addNoise(b, t + beat * 0.75, 0.02, 0.05, true);
+        addTone(b, NOTE(r - 12), t, beat * 0.42, 'triangle', 0.34, null, 0.05);          // bass: low, then up an octave
+        addTone(b, NOTE(r), t + beat / 2, beat * 0.32, 'triangle', 0.28, null, 0.05);
+        tri.forEach(n => addTone(b, NOTE(r + 12 + n), t + beat / 2, beat * 0.3, 'square', 0.035, null, 0.02)); // chord stabs
       }
-      if (bar % 2 === 0) riff.forEach(([s, e]) => addTone(b, NOTE(r + 12 + s), t0 + e * beat, beat * 0.4, 'square', 0.08, null, 0.03));
-      else [[12, 0], [12, .75], [15, 1.5], [19, 2.5]].forEach(([s, e]) => addTone(b, NOTE(r + 12 + s), t0 + e * beat, beat * 0.6, 'square', 0.08, null, 0.03));
+      hook[bar % 4].forEach((n, e) => {
+        if (n === null) return;
+        const t = t0 + e * beat / 2;
+        addTone(b, NOTE(72 + n + (hi ? 12 : 0)), t, beat * 0.45, 'square', hi ? 0.075 : 0.09, null, 0.03);
+        addTone(b, NOTE(72 + n), t, beat * 0.45, 'triangle', 0.1, null, 0.03);
+        if (hi) addTone(b, NOTE(72 + n + (n % 12 === 0 || n % 12 === 5 || n % 12 === 7 ? 4 : 3)), t, beat * 0.4, 'triangle', 0.06, null, 0.03);
+      });
+      if (last) { // drum roll and a "whoo!" into the next part
+        for (let k = 0; k < 8; k++) addNoise(b, t0 + beat * 3 + k * beat / 8, 0.05, 0.1 + k * 0.025, false);
+        addTone(b, 500, t0 + beat * 3, beat, 'sine', 0.16, 1500, 0.4);
+      }
     }
+    for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * 1.8); // make the music louder without harsh clipping
     SND.music = toWavUrl(b);
   })();
   const SILENT = toWavUrl(makeBuf(0.05));
-  const newPlayer = () => { const a = new Audio(); a.setAttribute('playsinline', ''); a.preload = 'auto'; a.unlocked = false; return a; };
+  const newPlayer = () => {
+    const a = new Audio(); a.setAttribute('playsinline', ''); a.preload = 'auto'; a.unlocked = false;
+    a.addEventListener('error', audioFailed);
+    return a;
+  };
+  // Backup for places that block <audio> players (some in-app previews do): play the same sounds
+  // through Web Audio instead. It only takes over after an <audio> player reports a failure.
+  let wa = null, waOn = false, waSong = null, musicWanted = false, musicVol = 1;
+  function waCtx() {
+    try {
+      if (!wa) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; wa = new AC(); }
+      if (wa.state !== 'running') { const pr = wa.resume(); if (pr) pr.catch(() => {}); }
+    } catch (e) { return null; }
+    return wa;
+  }
+  function waPlay(url, loop) {
+    const c = waCtx(), f = BUFS[url];
+    if (!c || !f) return null;
+    try {
+      const ab = c.createBuffer(1, f.length, RATE); ab.getChannelData(0).set(f);
+      const src = c.createBufferSource(), g = c.createGain();
+      src.buffer = ab; src.loop = !!loop; g.gain.value = VOL * (loop ? musicVol : 1);
+      src.connect(g); g.connect(c.destination); src.start();
+      return { src, g };
+    } catch (e) { return null; }
+  }
+  function waStopSong() { if (waSong) { try { waSong.src.stop(); } catch (e) {} waSong = null; } }
+  function audioFailed() {
+    if (waOn) return;
+    waOn = true;
+    if (musicWanted && !muted) music(true);
+  }
+  const badPlay = e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') audioFailed(); };
+  function setMusicVol(v) {
+    musicVol = v;
+    try { musicPlayer.volume = v; } catch (e) {}
+    if (waSong) try { waSong.g.gain.value = VOL * v; } catch (e) {}
+  }
   const players = Array.from({ length: 4 }, newPlayer);
   const musicPlayer = newPlayer();
   let nextPlayer = 0;
   // Called on every tap: unlock any player not yet unlocked, and ask iOS to play through the silent switch.
   function ensureAudio() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (waOn) { waCtx(); return; }
     players.concat(musicPlayer).forEach(a => {
       if (a.unlocked || !a.paused) return;
-      try { a.src = SILENT; const pr = a.play(); if (pr) pr.then(() => { a.unlocked = true; }).catch(() => {}); else a.unlocked = true; } catch (e) {}
+      try { a.src = SILENT; const pr = a.play(); if (pr) pr.then(() => { a.unlocked = true; }).catch(badPlay); else a.unlocked = true; } catch (e) {}
     });
   }
   ['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => { if (!muted) ensureAudio(); }, true));
   function play(url) {
     if (muted || !url) return;
+    if (waOn) { waPlay(url); return; }
     let a = players.find(p => p.paused || p.ended);
     if (!a) { a = players[nextPlayer]; nextPlayer = (nextPlayer + 1) % players.length; }
-    try { a.src = url; a.currentTime = 0; const pr = a.play(); if (pr) pr.catch(() => {}); } catch (e) {}
+    try { a.src = url; a.currentTime = 0; const pr = a.play(); if (pr) pr.catch(badPlay); } catch (e) {}
   }
   function music(on) {
+    musicWanted = on;
     const a = musicPlayer;
+    if (waOn) { waStopSong(); if (on && !muted) waSong = waPlay(SND.music, true); return; }
     try {
       if (on && !muted) {
         if (a.dataset.song !== '1') { a.src = SND.music; a.loop = true; a.dataset.song = '1'; }
-        a.volume = 0.7;
-        const pr = a.play(); if (pr) pr.catch(() => {});
+        a.volume = musicVol;
+        const pr = a.play(); if (pr) pr.catch(badPlay);
       } else a.pause();
     } catch (e) {}
   }
-  function stopLive() { players.concat(musicPlayer).forEach(a => { try { a.pause(); } catch (e) {} }); }
+  function stopLive() { musicWanted = false; waStopSong(); players.concat(musicPlayer).forEach(a => { try { a.pause(); } catch (e) {} }); }
 
   // ---------- spoken cues (English or Spanish) ----------
   const LINES = {
@@ -511,17 +572,29 @@
       done: '¡Todos los dientes brillan! ¡Qué buen baile!',
     },
   };
+  // The voices come from the phone or tablet itself, so the list differs from device to device.
+  const voicesFor = lang => { try { return speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang)); } catch (e) { return []; } };
+  function fillVoices() {
+    const sel = $('voicePick'), vs = voicesFor(prefs.voice);
+    sel.textContent = '';
+    vs.forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name.replace(/\s*\(.*\)$/, ''); sel.appendChild(o); });
+    sel.disabled = !vs.length;
+    if (!vs.length) { const o = document.createElement('option'); o.textContent = prefs.voice === 'off' ? 'Off' : 'No voices found'; sel.appendChild(o); }
+    else if (vs.some(v => v.name === prefs.voiceName)) sel.value = prefs.voiceName;
+  }
+  try { speechSynthesis.addEventListener('voiceschanged', fillVoices); } catch (e) {}
   function say(text) {
     if (muted || !text || !('speechSynthesis' in window)) return;
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = prefs.voice === 'es' ? 'es-MX' : 'en-US';
-      u.rate = 1; u.pitch = 1.25;
-      const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(prefs.voice));
+      u.rate = 1; u.pitch = 1.1;
+      const vs = voicesFor(prefs.voice);
+      const v = vs.find(v => v.name === prefs.voiceName) || vs[0];
       if (v) u.voice = v;
-      u.onstart = () => { try { musicPlayer.volume = 0.25; } catch (e) {} };
-      u.onend = u.onerror = () => { try { musicPlayer.volume = 0.7; } catch (e) {} };
+      u.onstart = () => setMusicVol(0.35);
+      u.onend = u.onerror = () => setMusicVol(1);
       speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -668,10 +741,11 @@
     document.querySelectorAll('#voiceChips button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs.voice));
     document.querySelectorAll('#timeChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.s) === prefs.secs));
   }
-  $('gearBtn').addEventListener('click', () => { if (state === 'running') pause(); renderChips(); $('sheet').hidden = false; });
+  $('gearBtn').addEventListener('click', () => { if (state === 'running') pause(); renderChips(); fillVoices(); $('sheet').hidden = false; });
   $('sheetX').addEventListener('click', () => { $('sheet').hidden = true; });
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
-  $('voiceChips').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; prefs.voice = v; savePrefs(); renderChips(); if (v !== 'off') say(LINES[v].move.circ); });
+  $('voiceChips').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; prefs.voice = v; savePrefs(); renderChips(); fillVoices(); if (v !== 'off') say(LINES[v].move.circ); });
+  $('voicePick').addEventListener('change', e => { prefs.voiceName = e.target.value; savePrefs(); const L = LINES[prefs.voice]; if (L) say(L.done); });
   $('timeChips').addEventListener('click', e => { const s = Number(e.target.dataset.s); if (!s) return; prefs.secs = s; savePrefs(); renderChips(); if (state !== 'running') { applyTime(); reset(); } });
 
   // ---------- confetti ----------
