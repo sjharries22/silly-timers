@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5b2bd6">
 <title>Gogo's Brush Dance</title>
-<meta name="claude:search" content="A two-minute tooth-brushing timer for young kids that teaches how to brush, not just how long. A disco gecko and a cartoon boy dance three brushing moves to a beat: wiggle circles on the outside of the teeth, choo-choo back and forth on the bumpy chewing tops, and flick sweeps behind the teeth. A mouth map lights up the 12 spots one at a time so every tooth gets a turn, a big toothbrush shows the move on three goofy teeth while sugar bugs pop off, and it ends with a confetti dance party. Spoken cues in English or Spanish, a mute button and a big start button.">
+<meta name="claude:search" content="A two-minute tooth-brushing dance party for young kids that teaches how to move the brush. A big disco gecko and a cartoon boy dance three brushing moves to a beat: wiggle circles on the outside of the teeth, choo-choo back and forth on the bumpy chewing tops, and flick sweeps behind the teeth, first for the top teeth and then for the bottom. A big toothbrush on a screen shows the move on three goofy teeth while sugar bugs in disco glasses pop off, and it ends with a confetti dance party. Spoken cues in English or Spanish, a mute button and a big start button.">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -43,8 +43,8 @@
 
   /* ---- 12 progress pills: one for each spot ---- */
   .progress { flex: none; display: flex; gap: 5px; padding: 8px 4px 10px; max-width: 560px; width: 100%; margin: 0 auto; }
-  .seg { position: relative; flex: 1; height: 20px; border-radius: 10px; background: rgba(0,0,0,.28); border: 3px solid #fff; overflow: visible; }
-  .seg:nth-child(6) { margin-right: 10px; }
+  .seg { position: relative; flex: 1; height: 24px; border-radius: 10px; background: rgba(0,0,0,.28); border: 3px solid #fff; overflow: visible; }
+  .seg:nth-child(3) { margin-right: 14px; }
   .seg .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 7px; background: linear-gradient(#fff38a, #ffc21a); }
   .seg .star { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; transform: scale(0) rotate(-90deg); transition: transform .5s cubic-bezier(.3,1.8,.5,1); }
   .seg.full .star { transform: scale(1) rotate(0); }
@@ -72,12 +72,6 @@
   .rays { transform-box: fill-box; transform-origin: center; animation: spin 24s linear infinite; }
   .paused .rays, .ready .rays { animation-play-state: paused; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .zoneGlow { animation: zg .5s ease-in-out infinite alternate; }
-  @keyframes zg { from { opacity: .55; } to { opacity: 1; } }
-  .arrow { animation: arrowBob .5s ease-in-out infinite alternate; }
-  @keyframes arrowBob { to { transform: translateY(7px); } }
-  .arrow.up { animation-name: arrowBobUp; }
-  @keyframes arrowBobUp { to { transform: translateY(-7px); } }
   .bug { transition: transform .9s cubic-bezier(.2,.7,.3,1), opacity .9s; transform-box: fill-box; transform-origin: center; }
   .bug .wig { transform-box: fill-box; transform-origin: center; animation: wig .5s ease-in-out infinite alternate; }
   @keyframes wig { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
@@ -85,8 +79,6 @@
   .spark { transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.8,.5,1); }
   .spark.on { transform: scale(1); animation: tw 1s ease-in-out infinite alternate; }
   @keyframes tw { from { opacity: .6; } to { opacity: 1; } }
-  .mapStar { transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .5s cubic-bezier(.3,1.8,.5,1); }
-  .mapStar.on { transform: scale(1); }
   .tile { animation: tile 1s steps(1) infinite; }
   .tile.b { animation-delay: -.5s; }
   @keyframes tile { 0% { opacity: .2; } 50% { opacity: .5; } }
@@ -99,7 +91,6 @@
   .done #bigStar { transform: scale(1); animation: starSpin 3s linear infinite; }
   @keyframes starSpin { from { transform: scale(1) rotate(0); } 50% { transform: scale(1.15) rotate(180deg); } to { transform: scale(1) rotate(360deg); } }
   .done #demo, .done #badge { display: none; }
-  .done .zoneGlow, .done .arrow, .ready .arrow { display: none; }
 
   /* ---- grown-up settings ---- */
   #sheet { position: fixed; inset: 0; z-index: 10; background: rgba(20,10,50,.6); display: grid; place-items: center; padding: 20px; }
@@ -134,7 +125,7 @@
   </div>
 
   <div class="stage">
-    <svg id="world" viewBox="0 0 400 545" preserveAspectRatio="xMidYMid meet" aria-label="A mouth map, a toothbrush showing the brushing move, and a gecko and a boy dancing">
+    <svg id="world" viewBox="0 0 400 545" preserveAspectRatio="xMidYMid meet" aria-label="A toothbrush showing the brushing move, and a gecko and a boy dancing">
       <defs>
         <path id="starP" d="M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z"/>
         <path id="twP" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z"/>
@@ -149,20 +140,8 @@
       <!-- dance floor -->
       <g id="floor"></g>
 
-      <!-- the mouth map: which teeth to brush now -->
-      <g id="map" transform="translate(0,-4)">
-        <path d="M60,62 Q200,30 340,62 Q358,100 340,140 Q200,180 60,140 Q42,100 60,62 Z" fill="#7a1430"/>
-        <ellipse cx="200" cy="120" rx="84" ry="17" fill="#ff6f91"/>
-        <g id="mapTeeth"></g>
-        <path d="M60,62 Q200,30 340,62 Q358,100 340,140 Q200,180 60,140 Q42,100 60,62 Z" fill="none" stroke="#ff5f8f" stroke-width="11" stroke-linejoin="round"/>
-        <path d="M60,62 Q200,30 340,62 Q358,100 340,140 Q200,180 60,140 Q42,100 60,62 Z" fill="none" stroke="#ffb3cf" stroke-width="3" stroke-linejoin="round" transform="translate(0,-3)"/>
-        <g id="mapStars"></g>
-        <rect id="zoneGlow" class="zoneGlow" x="0" y="0" width="10" height="10" rx="14" fill="rgba(255,235,90,.28)" stroke="#ffe53b" stroke-width="6"/>
-        <g id="arrowAt"><g id="arrow" class="arrow"><path d="M-17,-16 L17,-16 L0,12 Z" fill="#ffe53b" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></g></g>
-      </g>
-
       <!-- the move screen: a big brush shows how to move -->
-      <g id="demo" transform="translate(75,212)">
+      <g id="demo" transform="translate(75,34)">
         <rect x="-6" y="-6" width="262" height="208" rx="34" fill="#fff"/>
         <g clip-path="url(#demoClip)">
           <rect id="demoBg" width="250" height="196" fill="#dff6ff"/>
@@ -202,7 +181,7 @@
       </g>
 
       <!-- Gogo the disco gecko -->
-      <g transform="translate(2,392)"><g class="dancer"><g id="gecko">
+      <g transform="translate(-2,252) scale(1.75)"><g class="dancer"><g id="gecko">
         <path d="M80,122 C116,128 122,94 102,88 C92,85 86,95 96,100" stroke="#128a6c" stroke-width="17" fill="none" stroke-linecap="round"/>
         <path d="M80,122 C116,128 122,94 102,88 C92,85 86,95 96,100" stroke="#2ec4a0" stroke-width="11" fill="none" stroke-linecap="round"/>
         <rect x="38" y="122" width="14" height="22" rx="6" fill="#2ec4a0" stroke="#128a6c" stroke-width="3"/><rect x="68" y="122" width="14" height="22" rx="6" fill="#2ec4a0" stroke="#128a6c" stroke-width="3"/>
@@ -226,7 +205,7 @@
       </g></g></g>
 
       <!-- the boy, brushing along -->
-      <g transform="translate(282,377) scale(.98)"><g class="dancer"><g id="kid">
+      <g transform="translate(200,246) scale(1.62)"><g class="dancer"><g id="kid">
         <rect x="40" y="128" width="17" height="30" rx="7" fill="#b9bec7"/><rect x="63" y="128" width="17" height="30" rx="7" fill="#b9bec7"/>
         <ellipse cx="46" cy="160" rx="14" ry="8" fill="#e8eadf" stroke="#9aa08f" stroke-width="2"/>
         <ellipse cx="74" cy="160" rx="14" ry="8" fill="#e8eadf" stroke="#9aa08f" stroke-width="2"/>
@@ -251,8 +230,8 @@
         </g>
       </g></g></g>
 
-      <!-- the move sign between the dancers -->
-      <g id="badge" transform="translate(200,474)">
+      <!-- the move sign on the corner of the screen -->
+      <g id="badge" transform="translate(72,40) scale(.72)">
         <g id="badgePulse">
           <circle r="58" fill="#fff"/><circle id="badgeDisc" r="51" fill="#6c3df0"/>
           <g id="icoCirc" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><g id="icoCircSpin"><path d="M26,-8 A28,28 0 1 0 22,18"/><path d="M12,-12 L27,-8 L32,-23"/></g></g>
@@ -261,7 +240,7 @@
         </g>
       </g>
 
-      <g transform="translate(200,315) scale(9)"><use id="bigStar" href="#starP" fill="#ffd23f" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></g>
+      <g transform="translate(200,130) scale(8)"><use id="bigStar" href="#starP" fill="#ffd23f" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></g>
     </svg>
   </div>
 
@@ -283,7 +262,7 @@
     </button>
     <div class="row"><span>Voice</span><div class="chips" id="voiceChips"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="off">Off</button></div></div>
     <div class="row"><span>Time</span><div class="chips" id="timeChips"><button data-s="60">1 min</button><button data-s="120">2 min</button><button data-s="180">3 min</button></div></div>
-    <p class="note">The yellow box on the mouth shows where to brush. The big brush shows how: circles on the outside, back and forth on the bumpy tops, and flicks behind the teeth.</p>
+    <p class="note">Six dance rounds: three on the top teeth, then three on the bottom. The big brush shows the move: circles on the outside, back and forth on the bumpy tops, and flicks behind the teeth.</p>
   </div>
 </div>
 
@@ -305,13 +284,11 @@
     return n;
   };
 
-  // The 12 spots, in brushing order. row: T top / B bottom. a..b: which of the 8 teeth in that row.
-  // move: circ = small circles on the outside, choo = back and forth on the chewing tops,
-  //       flick = sweep away from the gums on the inside.
+  // Six dance rounds: three moves on the top teeth, then the same three on the bottom teeth.
+  // circ = small circles on the outside, choo = back and forth on the chewing tops,
+  // flick = sweep away from the gums on the inside.
   const ZONES = [];
-  ['T', 'B'].forEach(row => ZONES.push(
-    { row, a: 0, b: 2, move: 'circ' }, { row, a: 3, b: 4, move: 'circ' }, { row, a: 5, b: 7, move: 'circ' },
-    { row, a: 5, b: 7, move: 'choo' }, { row, a: 0, b: 2, move: 'choo' }, { row, a: 0, b: 7, move: 'flick' }));
+  ['T', 'B'].forEach(row => ['circ', 'choo', 'flick'].forEach(move => ZONES.push({ row, move })));
   const N = ZONES.length;
   let TOTAL = 0, ZLEN = 0;
   const applyTime = () => { TOTAL = Math.max(12, SECS_PARAM || prefs.secs) * 1000; ZLEN = TOTAL / N; };
@@ -324,42 +301,6 @@
     const y = 452 + r * 32, w = 50 + r * 8, x = 200 + (c - 4) * w;
     el('path', { d: `M${x},${y} L${x + w},${y} L${200 + (c - 3) * (w + 8)},${y + 32} L${200 + (c - 4) * (w + 8)},${y + 32} Z`,
       fill: ['#ffe53b', '#7fe0ff', '#ff8fd0', '#9cffaa'][(r + c) % 4], class: 'tile' + ((r + c) % 2 ? ' b' : '') }, $('floor'));
-  }
-
-  // ---------- the mouth map ----------
-  const TW = 31, TX = i => 76 + i * TW;
-  const yTop = x => 62 - 16 * (1 - Math.pow((x - 200) / 140, 2));
-  const yBot = x => 140 + 20 * (1 - Math.pow((x - 200) / 140, 2));
-  const mapTeeth = { T: [], B: [] };
-  ['T', 'B'].forEach(row => {
-    for (let i = 0; i < 8; i++) {
-      const x = TX(i), cx = x + TW / 2;
-      const y = row === 'T' ? yTop(cx) - 4 : yBot(cx) - 30;
-      const g = el('g', {}, $('mapTeeth'));
-      el('rect', { x: x + 1.5, y, width: TW - 3, height: 34, rx: 9, fill: '#fffdf3', stroke: '#d9d2b8', 'stroke-width': 2.5 }, g);
-      const grime = el('rect', { x: x + 1.5, y, width: TW - 3, height: 34, rx: 9, fill: '#d9b93a', opacity: .7 }, g);
-      const star = el('use', { href: '#twP', class: 'mapStar', fill: '#fff', stroke: '#ffd23f', 'stroke-width': 1.5,
-        transform: `translate(${cx},${row === 'T' ? y + 22 : y + 12}) scale(.75)` }, $('mapStars'));
-      mapTeeth[row].push({ grime, star, jobs: i >= 3 && i <= 4 ? 2 : 3, done: 0, y });
-    }
-  });
-  function paintMap(upTo) { // upTo = how many spots are finished
-    ['T', 'B'].forEach(row => mapTeeth[row].forEach(t => { t.done = 0; }));
-    for (let z = 0; z < upTo; z++) { const Z = ZONES[z]; for (let i = Z.a; i <= Z.b; i++) mapTeeth[Z.row][i].done++; }
-    ['T', 'B'].forEach(row => mapTeeth[row].forEach(t => {
-      t.grime.setAttribute('opacity', (.7 * (1 - t.done / t.jobs)).toFixed(2));
-      t.star.classList.toggle('on', t.done >= t.jobs);
-    }));
-  }
-  function pointMap(Z) {
-    const x0 = TX(Z.a) - 4, x1 = TX(Z.b) + TW + 4;
-    let y0 = 1e9, y1 = -1e9;
-    for (let i = Z.a; i <= Z.b; i++) { const y = mapTeeth[Z.row][i].y; y0 = Math.min(y0, y); y1 = Math.max(y1, y + 34); }
-    const g = $('zoneGlow');
-    g.setAttribute('x', x0); g.setAttribute('y', y0 - 5); g.setAttribute('width', x1 - x0); g.setAttribute('height', y1 - y0 + 10);
-    const top = Z.row === 'T', cx = (x0 + x1) / 2; // the arrow always points down at the teeth
-    $('arrowAt').setAttribute('transform', `translate(${cx},${y0 - (top ? 22 : 20)})`);
-    $('arrow').setAttribute('class', 'arrow');
   }
 
   // ---------- the move screen ----------
@@ -423,7 +364,7 @@
       else el('path', { d: 'M60,184 Q125,170 190,184 M80,194 Q125,184 170,194', stroke: '#e57f98', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, $('demoFront'));
     }
   }
-  const POP_AT = [[0.2, 0], [0.5, 2], [0.75, 1]]; // when in the spot each tooth's bug pops off
+  const POP_AT = [[0.25, 2], [0.5, 0], [0.875, 1]]; // when in the spot each tooth's bug pops off
   function popBug(i, quiet) {
     const b = demo.bugs[i]; if (!b || b.classList.contains('gone')) return;
     b.classList.add('gone');
@@ -558,18 +499,14 @@
   // ---------- spoken cues (English or Spanish) ----------
   const LINES = {
     en: {
-      where: ['Top teeth, on the outside. Start on this side!', 'Top front teeth!', 'Top teeth, other side!',
-        'Now the bumpy tops of your top teeth!', 'Bumpy tops, other side!', 'Now behind your top teeth!',
-        'Bottom teeth, on the outside!', 'Bottom front teeth!', 'Bottom teeth, other side!',
-        'The bumpy tops of your bottom teeth!', 'Bumpy tops, other side!', 'Last one! Behind your bottom teeth!'],
+      where: ['Top teeth! Go all the way across.', 'Now the bumpy tops of your top teeth!', 'Now behind your top teeth!',
+        'Bottom teeth! Go all the way across.', 'The bumpy tops of your bottom teeth!', 'Last dance! Behind your bottom teeth!'],
       move: { circ: 'Wiggle circles!', choo: 'Choo choo, back and forth!', flick: 'Flick, flick, flick!' },
       done: 'Every tooth got a turn! Great dancing!',
     },
     es: {
-      where: ['Dientes de arriba, por fuera. ¡Empieza de este lado!', '¡Los dientes de enfrente, arriba!', '¡Arriba, del otro lado!',
-        '¡Ahora las muelas de arriba, por encima!', '¡Las muelas, del otro lado!', '¡Ahora por detrás de los dientes de arriba!',
-        '¡Dientes de abajo, por fuera!', '¡Los dientes de enfrente, abajo!', '¡Abajo, del otro lado!',
-        '¡Las muelas de abajo, por encima!', '¡Las muelas, del otro lado!', '¡El último! ¡Por detrás de los dientes de abajo!'],
+      where: ['¡Los dientes de arriba! De un lado al otro.', '¡Ahora las muelas de arriba, por encima!', '¡Ahora por detrás de los dientes de arriba!',
+        '¡Los dientes de abajo! De un lado al otro.', '¡Las muelas de abajo, por encima!', '¡El último baile! ¡Por detrás de los dientes de abajo!'],
       move: { circ: '¡Circulitos!', choo: '¡Chu chu, adelante y atrás!', flick: '¡Barre, barre, barre!' },
       done: '¡Todos los dientes brillan! ¡Qué buen baile!',
     },
@@ -634,8 +571,6 @@
     app.dataset.move = Z.move;
     foamBits.length = 0;
     buildDemo(i);
-    paintMap(i);
-    pointMap(Z);
     segs.forEach((s, k) => { s.classList.toggle('full', k < i); s.classList.toggle('now', k === i); s.firstChild.style.width = k < i ? '100%' : '0'; });
     if (!quiet) { play(i === 0 ? SND.start : SND.next); sayZone(i); }
   }
@@ -656,7 +591,6 @@
   }
   function pause() { setState('paused'); music(false); hush(); unlockScreen(); }
   function finish() {
-    paintMap(N);
     segs.forEach(s => { s.classList.add('full'); s.classList.remove('now'); s.firstChild.style.width = '100%'; });
     setState('done');
     music(false);
@@ -688,7 +622,7 @@
     POP_AT.forEach(([at, i]) => { if (p >= at) popBug(i, state !== 'running'); });
 
     // the big brush
-    const travel = 0.5 - 0.5 * Math.cos(2 * Math.PI * p); // across the three teeth and back
+    const travel = 0.5 - 0.5 * Math.cos(4 * Math.PI * p); // across the three teeth and back, twice
     let bx, by, rot = 0;
     if (mv === 'circ') { bx = 51 + 148 * travel + 15 * cos; by = flipY(104 + 15 * sin, top); }
     else if (mv === 'choo') { bx = 125 + 46 * sin; by = flipY(70, top); }
