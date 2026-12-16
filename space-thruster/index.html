@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c1745">
+<title>Buddy's Space Breaths</title>
+<meta name="claude:search" content="A deep-breathing timer for young kids. A cartoon boy floats in a calm, starry space. He breathes in slowly inside a growing bubble, then blows out, and his breath works like a rocket thruster that pushes him gently to the next little planet. Each breath lights a planet and fills a piece of the calm meter. After the last breath he settles on a sleepy moon and rests in a soft glow while slow rings of light spread out, with a gentle bell. Picture-only, with a big start button and a mute button.">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation;
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  body { background: #1c1745; color: #fff; }
+  #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+
+  .ui { position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px); }
+  .ui button, .ui a { pointer-events: auto; }
+  .topbar { width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 84px; }
+  .iconbtn {
+    width: 84px; height: 84px; border-radius: 50%; border: 6px solid #fff;
+    display: grid; place-items: center; cursor: pointer; padding: 0; color: #fff; text-decoration: none;
+    background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.45), rgba(120,110,220,.45) 55%, rgba(70,60,160,.5));
+    box-shadow: 0 6px 0 rgba(0,0,0,.25);
+  }
+  .iconbtn:active { transform: scale(.92); }
+  .iconbtn svg { width: 46px; height: 46px; }
+  .hidden { visibility: hidden; }
+  .bottom { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+
+  /* ---- calm meter ---- */
+  .meter { display: flex; gap: 6px; padding: 6px; border-radius: 30px; border: 5px solid #fff;
+    background: rgba(255,255,255,.12); width: min(92vw, 520px); box-shadow: 0 6px 0 rgba(0,0,0,.2); }
+  .seg { flex: 1; height: 30px; border-radius: 18px; background: rgba(255,255,255,.22); position: relative; overflow: visible; }
+  .seg .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 18px;
+    background-image: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,0) 60%); background-color: var(--c); }
+  .seg .star { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; transform: scale(0);
+    transition: transform .45s cubic-bezier(.3,1.8,.5,1); filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+  .seg.got .star { transform: scale(1); }
+  .seg.now { animation: segGlow 1.6s ease-in-out infinite; }
+  @keyframes segGlow { 50% { box-shadow: 0 0 0 4px rgba(255,255,255,.6); } }
+  .done .meter { animation: meterGlow 4s ease-in-out infinite; }
+  @keyframes meterGlow { 50% { box-shadow: 0 0 0 8px rgba(255,236,170,.45), 0 6px 0 rgba(0,0,0,.2); } }
+
+  .flystar { position: fixed; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none; z-index: 5; }
+
+  .bigbtn {
+    position: relative; width: 140px; height: 140px; border-radius: 50%; border: 8px solid #fff; padding: 0;
+    display: grid; place-items: center; cursor: pointer; color: #fff;
+    box-shadow: 0 10px 0 rgba(0,0,0,.3), inset 0 -10px 0 rgba(0,0,0,.12);
+  }
+  .bigbtn::after { content: ""; position: absolute; left: 22%; top: 12%; width: 38%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.45); transform: rotate(-25deg); pointer-events: none; }
+  .bigbtn:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+  .bigbtn svg { width: 70px; height: 70px; }
+  .play  { background: radial-gradient(circle at 40% 30%, #9cffaa, #4cd964 45%, #1f9e43); animation: boing 2s cubic-bezier(.3,1.6,.5,1) infinite; }
+  .pause { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
+  .again { background: radial-gradient(circle at 40% 30%, #ffe9a8, #f5b942 45%, #c98a12); animation: breathe 4s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.06); } }
+  @keyframes boing { 0%,60%,100% { transform: scale(1); } 20% { transform: scale(1.12, .92); } 35% { transform: scale(.95, 1.07); } }
+
+  /* ---- world bits ---- */
+  .face { display: none; }
+  .face.on { display: inline; }
+  .blink { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 4s infinite; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  .twinkle { animation: twinkle 5s ease-in-out infinite; }
+  @keyframes twinkle { 50% { opacity: .25; } }
+  .spinslow { transform-box: fill-box; transform-origin: 50% 50%; animation: spin 90s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .planet .halo { opacity: 0; transition: opacity 1.2s; }
+  .planet.lit .halo { opacity: 1; }
+  .planet.next .ring { animation: nextPulse 1.8s ease-in-out infinite; }
+  .planet .ring { opacity: 0; }
+  .planet.next .ring { opacity: .8; }
+  @keyframes nextPulse { 50% { opacity: .2; } }
+  .planet .dark { transition: opacity 1.2s; }
+  .planet.lit .dark { opacity: 0; }
+  .sip { animation: sip 1.1s ease-in forwards; }
+  @keyframes sip { from { transform: translate(0,0) scale(1); opacity: 0; } 25% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+  .puff { animation: puff 1.5s ease-out forwards; }
+  @keyframes puff { from { transform: translate(0,0) scale(.35); opacity: .95; } to { transform: translate(var(--dx), var(--dy)) scale(1.9); opacity: 0; } }
+  .spark { animation: spark 1s ease-out forwards; }
+  @keyframes spark { from { transform: translate(0,0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+  .sip, .puff, .spark { transform-box: fill-box; transform-origin: 50% 50%; }
+
+  @media (orientation: landscape) and (max-height: 600px) {
+    .ui { flex-direction: row; align-items: stretch; }
+    .topbar { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 12px); right: calc(env(safe-area-inset-right) + 12px); width: auto; }
+    .bottom { position: absolute; left: calc(env(safe-area-inset-left) + 12px); right: calc(env(safe-area-inset-right) + 12px); bottom: calc(env(safe-area-inset-bottom) + 10px); width: auto; flex-direction: row; justify-content: space-between; align-items: flex-end; }
+    .meter { width: auto; flex: 1; margin-right: 16px; max-width: 560px; }
+    .seg { height: 24px; }
+    .bigbtn { width: 116px; height: 116px; margin-bottom: calc(50vh - 120px); }
+    .bigbtn svg { width: 58px; height: 58px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .twinkle, .spinslow, .play, .again { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<svg id="world" aria-label="Buddy floating in space. Each time he breathes out, his breath pushes him like a rocket to the next planet.">
+  <defs>
+    <radialGradient id="skin" cx="45%" cy="38%" r="70%"><stop offset="0" stop-color="#e9b48a"/><stop offset="1" stop-color="#c98a5e"/></radialGradient>
+    <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34449a"/><stop offset="1" stop-color="#1f2b5c"/></linearGradient>
+    <radialGradient id="auraIn"><stop offset="0" stop-color="#e9fff3" stop-opacity=".05"/><stop offset=".7" stop-color="#a5f3c4" stop-opacity=".3"/><stop offset="1" stop-color="#5fe0a0" stop-opacity=".6"/></radialGradient>
+    <radialGradient id="auraOut"><stop offset="0" stop-color="#e6f7ff" stop-opacity=".05"/><stop offset=".7" stop-color="#9fdcff" stop-opacity=".3"/><stop offset="1" stop-color="#5ab8ff" stop-opacity=".6"/></radialGradient>
+    <radialGradient id="goldGlow"><stop offset="0" stop-color="#fff6c8" stop-opacity=".9"/><stop offset=".55" stop-color="#ffd86b" stop-opacity=".4"/><stop offset="1" stop-color="#ffc83d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120f33"/><stop offset=".55" stop-color="#241c5c"/><stop offset="1" stop-color="#3b2a73"/></linearGradient>
+    <radialGradient id="nebA"><stop offset="0" stop-color="#ff8fd0" stop-opacity=".28"/><stop offset="1" stop-color="#ff8fd0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="nebB"><stop offset="0" stop-color="#6fd6ff" stop-opacity=".22"/><stop offset="1" stop-color="#6fd6ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="moonGrad" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fffbe8"/><stop offset=".7" stop-color="#f4e6b8"/><stop offset="1" stop-color="#d9c48a"/></radialGradient>
+    <radialGradient id="bigPlanet" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#b9a5ff"/><stop offset="1" stop-color="#5a46b8"/></radialGradient>
+    <radialGradient id="shade" cx="30%" cy="28%" r="80%"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+    <radialGradient id="plumeGlow"><stop offset="0" stop-color="#e6f7ff" stop-opacity=".8"/><stop offset="1" stop-color="#9fdcff" stop-opacity="0"/></radialGradient>
+    <path id="starPath" d="M0,-20 L5.9,-8.1 L19,-6.2 L9.5,3.1 L11.8,16.2 L0,10 L-11.8,16.2 L-9.5,3.1 L-19,-6.2 L-5.9,-8.1 Z"/>
+  </defs>
+  <g id="bg"></g>
+  <g id="glowBack"><circle id="glow" r="80" fill="url(#goldGlow)" opacity="0"/></g>
+  <g id="planets"></g>
+  <g id="sips"></g>
+  <circle class="rip" r="0" fill="none" stroke="#fff6c8" stroke-width="6" opacity="0"/><circle class="rip" r="0" fill="none" stroke="#fff6c8" stroke-width="6" opacity="0"/><circle class="rip" r="0" fill="none" stroke="#fff6c8" stroke-width="6" opacity="0"/>
+  <ellipse id="plume" rx="0" ry="0" fill="url(#plumeGlow)" opacity="0"/>
+  <circle id="aura" r="60" fill="url(#auraIn)" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" opacity=".9"/>
+  <g id="floater"><g id="kid">
+        <!-- crossed legs -->
+        <g stroke="#7d8590" stroke-width="4">
+          <path d="M98,372 C110,350 170,352 250,382 C262,388 258,408 244,410 C180,404 120,402 104,396 C92,392 90,380 98,372 Z" fill="#c4c9d0"/>
+          <path d="M302,372 C290,350 230,352 150,382 C138,388 142,408 156,410 C220,404 280,402 296,396 C308,392 310,380 302,372 Z" fill="#b5bbc3"/>
+        </g>
+        <!-- clogs -->
+        <g stroke="#8fa89a" stroke-width="4">
+          <ellipse cx="258" cy="406" rx="28" ry="17" fill="#dfeee4"/>
+          <ellipse cx="142" cy="406" rx="28" ry="17" fill="#dfeee4"/>
+        </g>
+        <g fill="#8fa89a"><circle cx="250" cy="402" r="3"/><circle cx="262" cy="400" r="3"/><circle cx="272" cy="406" r="3"/>
+          <circle cx="150" cy="402" r="3"/><circle cx="138" cy="400" r="3"/><circle cx="128" cy="406" r="3"/></g>
+        <!-- little fun charms on the clogs -->
+        <circle cx="244" cy="410" r="6" fill="#ffd23f" stroke="#c99a00" stroke-width="2"/>
+        <path d="M156,404 l3,6 6,1 -4.5,4 1,6 -5.5,-3 -5.5,3 1,-6 -4.5,-4 6,-1 z" fill="#4f8cff"/>
+        <g id="upper">
+          <!-- body / shirt -->
+          <path id="shirt" d="M200,222 C250,222 272,246 276,290 C280,330 276,362 268,376 L132,376 C124,362 120,330 124,290 C128,246 150,222 200,222 Z" fill="url(#shirtGrad)" stroke="#16204a" stroke-width="5"/>
+          <path d="M178,226 Q200,240 222,226" stroke="#16204a" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <!-- little green lizard on the shirt -->
+          <g transform="translate(200,306)">
+            <path d="M-30,4 C-22,-14 14,-16 26,-4 C32,2 40,0 44,-6 C42,6 32,12 22,8 C8,14 -18,16 -30,4 Z" fill="#6ee07a" stroke="#2f9e44" stroke-width="3"/>
+            <path d="M-12,8 l-6,10 M8,10 l6,10 M-6,-10 l-8,-8 M12,-10 l8,-8" stroke="#2f9e44" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="-22" cy="-2" r="3" fill="#16204a"/>
+          </g>
+          <!-- arms -->
+          <g id="armL" class="arm">
+            <path d="M150,248 C128,270 124,306 138,336" stroke="#26346b" stroke-width="30" fill="none" stroke-linecap="round"/>
+            <circle cx="140" cy="344" r="15" fill="url(#skin)" stroke="#a86b42" stroke-width="3"/>
+          </g>
+          <g id="armR" class="arm">
+            <path d="M250,248 C272,270 276,306 262,336" stroke="#26346b" stroke-width="30" fill="none" stroke-linecap="round"/>
+            <circle cx="260" cy="344" r="15" fill="url(#skin)" stroke="#a86b42" stroke-width="3"/>
+          </g>
+
+          <g id="head">
+            <!-- ears -->
+            <ellipse cx="124" cy="160" rx="16" ry="20" fill="url(#skin)" stroke="#a86b42" stroke-width="4"/>
+            <ellipse cx="276" cy="160" rx="16" ry="20" fill="url(#skin)" stroke="#a86b42" stroke-width="4"/>
+            <!-- face -->
+            <path d="M200,72 C256,72 284,110 284,156 C284,206 248,232 200,232 C152,232 116,206 116,156 C116,110 144,72 200,72 Z" fill="url(#skin)" stroke="#a86b42" stroke-width="5"/>
+            <!-- big messy hair -->
+            <g id="hair">
+              <path d="M112,150 C104,112 116,78 140,66 C138,50 150,38 168,44 C172,26 196,20 210,34 C222,18 248,24 250,42 C268,36 286,52 280,70 C298,82 300,112 290,146
+                       C282,124 274,112 264,104 C262,116 252,120 246,110 C238,122 222,120 218,104 C206,122 184,118 180,104
+                       C170,118 154,114 152,102 C140,110 126,126 112,150 Z" fill="#1b1512" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <!-- swoopy fringe -->
+              <path d="M180,104 C186,124 200,130 214,126 C204,120 200,112 202,100 Z" fill="#1b1512"/>
+              <path d="M150,60 C160,52 174,54 180,62 M226,44 C236,38 250,44 252,52" stroke="#5a4a43" stroke-width="5" fill="none" stroke-linecap="round"/>
+              <path d="M196,40 C206,34 218,36 222,44" stroke="#6b5a52" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+              <path d="M206,30 L214,10 L220,32 M240,30 L256,14 L252,40" fill="#1b1512" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+            </g>
+            <!-- eyebrows -->
+            <path id="browL" d="M152,132 Q168,124 182,132" stroke="#1b1512" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path id="browR" d="M218,132 Q232,124 248,132" stroke="#1b1512" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <!-- eyes open -->
+            <g class="face on" id="eyesOpen">
+              <g class="blink">
+                <ellipse cx="168" cy="158" rx="18" ry="20" fill="#fff" stroke="#a86b42" stroke-width="3"/>
+                <circle cx="170" cy="160" r="12" fill="#5a3518"/><circle cx="170" cy="160" r="6" fill="#111"/><circle cx="175" cy="154" r="4" fill="#fff"/>
+              </g>
+              <g class="blink">
+                <ellipse cx="232" cy="158" rx="18" ry="20" fill="#fff" stroke="#a86b42" stroke-width="3"/>
+                <circle cx="234" cy="160" r="12" fill="#5a3518"/><circle cx="234" cy="160" r="6" fill="#111"/><circle cx="239" cy="154" r="4" fill="#fff"/>
+              </g>
+            </g>
+            <!-- eyes calmly closed (breathing in) -->
+            <g class="face" id="eyesCalm" stroke="#3a2210" stroke-width="5" fill="none" stroke-linecap="round">
+              <path d="M152,160 Q168,170 184,160"/><path d="M216,160 Q232,170 248,160"/>
+            </g>
+            <!-- happy eyes (done) -->
+            <g class="face" id="eyesHappy" stroke="#3a2210" stroke-width="6" fill="none" stroke-linecap="round">
+              <path d="M152,164 Q168,146 184,164"/><path d="M216,164 Q232,146 248,164"/>
+            </g>
+            <!-- nose + cheeks -->
+            <path d="M194,182 Q200,190 206,182" stroke="#a86b42" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <circle id="cheekL" cx="146" cy="194" r="15" fill="#ff7f9a" opacity=".55"/>
+            <circle id="cheekR" cx="254" cy="194" r="15" fill="#ff7f9a" opacity=".55"/>
+            <!-- mouths -->
+            <path class="face on" id="mouthSmile" d="M178,204 Q200,222 222,204" stroke="#7a3320" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path class="face" id="mouthClosed" d="M188,208 Q200,214 212,208" stroke="#7a3320" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="face" id="mouthBlow"><ellipse cx="206" cy="208" rx="9" ry="10" fill="#7a1f1f" stroke="#7a3320" stroke-width="4"/></g>
+            <g class="face" id="mouthGrin">
+              <path d="M170,198 Q200,236 230,198 Z" fill="#7a1f1f" stroke="#7a3320" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M176,201 Q200,206 224,201 L222,206 Q200,210 178,206 Z" fill="#fff"/>
+              <ellipse cx="200" cy="219" rx="12" ry="5" fill="#ff6f91"/>
+            </g>
+          </g>
+        </g>
+  </g></g>
+  <g id="puffs"></g>
+</svg>
+
+<div class="ui" id="app">
+  <div class="topbar">
+    <a class="iconbtn" id="homeBtn" href="../" aria-label="Back to all timers">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24 L24 9 L40 24"/><path d="M13 21 V39 H35 V21"/></svg>
+    </a>
+    <button class="iconbtn" id="muteBtn" aria-label="Sound on or off">
+      <svg viewBox="0 0 48 48" id="soundOn"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 16c4 4 4 12 0 16M36 11c7 7 7 19 0 26" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 48 48" id="soundOff" style="display:none"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 18l12 12M43 18L31 30" stroke="#ff4d4d" stroke-width="5" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="bottom">
+    <div class="meter" id="meter" aria-hidden="true"></div>
+    <button class="bigbtn play" id="mainBtn" aria-label="Start">
+      <svg viewBox="0 0 48 48" id="icoPlay"><path d="M15 8 L40 24 L15 40 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 48 48" id="icoPause" style="display:none"><rect x="10" y="8" width="10" height="32" rx="3" fill="#fff"/><rect x="28" y="8" width="10" height="32" rx="3" fill="#fff"/></svg>
+      <svg viewBox="0 0 48 48" id="icoAgain" style="display:none" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg>
+    </button>
+  </div>
+</div>
+<script>
+(() => {
+  // ---------- settings ----------
+  const params = new URLSearchParams(location.search);
+  const BREATHS = Math.min(10, Math.max(1, Number(params.get('breaths')) || 5));
+  const SPEED = Math.max(0.25, Number(params.get('speed')) || 1); // ?speed=4 for quick testing
+  // one breath: breathe in, little hold, breathe out (the thruster push), then glide to a stop. Milliseconds.
+  const IN = 4000 / SPEED, HOLD = 1200 / SPEED, OUT = 5000 / SPEED, GLIDE = 1800 / SPEED;
+  const BREATH = IN + HOLD + OUT + GLIDE;
+  const TOTAL = BREATH * BREATHS;
+  const COLORS = ['#ff6fa5', '#ffb347', '#4cd964', '#4fc3f7', '#b18cff', '#ffd23f', '#00c2a8', '#ff6b6b', '#8ef58a', '#7fa8ff'];
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const el = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const ease = f => 0.5 - Math.cos(Math.PI * Math.max(0, Math.min(1, f))) / 2;
+  const starSvg = c => `<svg viewBox="-24 -24 48 48"><use href="#starPath" fill="${c}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>`;
+
+  // ---------- calm meter ----------
+  const meter = $('meter'), segs = [];
+  for (let i = 0; i < BREATHS; i++) {
+    const s = document.createElement('div');
+    s.className = 'seg';
+    s.style.setProperty('--c', COLORS[i % COLORS.length]);
+    s.innerHTML = `<div class="fill"></div><div class="star">${starSvg(COLORS[i % COLORS.length])}</div>`;
+    meter.appendChild(s);
+    segs.push({ el: s, fill: s.firstChild });
+  }
+
+  // ---------- the path through space ----------
+  // stops[0] is where Buddy starts (a tiny launch rock); stops[1..BREATHS] are the planets he pushes to.
+  // The last stop is the sleepy moon.
+  let W = 0, H = 0, S = 1, G = 1, K = 0.3, stops = [], wide = false, moonR = 60;
+  const BASE = 420; // bottom of his crossed legs, in his own units
+  const kidH = () => BASE * K;
+  // a fixed "random" so the stars stay put when the screen turns
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    $('world').setAttribute('viewBox', `0 0 ${W} ${H}`);
+    wide = W > H * 1.15;
+    S = Math.max(0.7, Math.min(1.9, Math.min(W, H) / 420));
+    G = Math.min(S, 1.35); // Buddy and the planets stop growing on big screens so the trip has room
+    K = 0.27 * G;
+    moonR = 58 * G;
+    const side = 30 + 120 * K;
+    const top = document.querySelector('.topbar').getBoundingClientRect();
+    const met = meter.getBoundingClientRect();
+    const btn = $('mainBtn').getBoundingClientRect();
+    let x0, x1, y0, y1;
+    if (wide && H < 600) { x0 = side; x1 = btn.left - moonR - 16; y0 = 24 + kidH(); y1 = met.top - 34 * G; }
+    else if (wide) { x0 = side; x1 = W - side - moonR * 0.5; y0 = top.bottom + kidH(); y1 = met.top - 40 * G; }
+    else { x0 = side; x1 = W - side; y0 = top.bottom + kidH() * 0.9; y1 = met.top - 36 * G; }
+    if (y1 < y0) y1 = y0;
+    stops = [];
+    for (let i = 0; i <= BREATHS; i++) {
+      const t = i / BREATHS, zig = i === 0 || i === BREATHS ? 0 : (i % 2 ? 1 : -1);
+      if (wide) stops.push({ x: x0 + (x1 - x0) * t, y: (y0 + y1) / 2 + zig * (y1 - y0) * 0.3 });
+      else stops.push({ x: (x0 + x1) / 2 + zig * (x1 - x0) * 0.3, y: y1 - (y1 - y0) * t });
+    }
+
+    // background: deep calm space, a soft nebula, a big quiet planet and twinkly stars
+    seed = 7;
+    const dots = Array.from({ length: Math.round(W * H / 6000) }, () => {
+      const r = (0.6 + rnd() * 1.6) * Math.max(1, S * 0.8), tw = rnd() < 0.35;
+      return `<circle cx="${(rnd() * W).toFixed(0)}" cy="${(rnd() * H).toFixed(0)}" r="${r.toFixed(1)}" fill="#fff" opacity="${(0.4 + rnd() * 0.5).toFixed(2)}"${tw ? ` class="twinkle" style="animation-delay:-${(rnd() * 5).toFixed(1)}s"` : ''}/>`;
+    }).join('');
+    const bpX = wide ? W * 0.62 : W * 0.88, bpY = wide ? H * 0.13 : H * 0.17, bpR = 70 * G;
+    $('bg').innerHTML = `
+      <rect width="${W}" height="${H}" fill="url(#skyGrad)"/>
+      <ellipse cx="${W * 0.2}" cy="${H * 0.35}" rx="${W * 0.6}" ry="${H * 0.25}" fill="url(#nebA)"/>
+      <ellipse cx="${W * 0.8}" cy="${H * 0.7}" rx="${W * 0.55}" ry="${H * 0.25}" fill="url(#nebB)"/>
+      ${dots}
+      <g transform="translate(${bpX.toFixed(0)},${bpY.toFixed(0)})" opacity=".55">
+        <ellipse rx="${bpR * 1.9}" ry="${bpR * 0.45}" fill="none" stroke="#f2c9ff" stroke-width="${6 * S}" transform="rotate(-18)" stroke-dasharray="${bpR * 3} ${bpR * 9}" stroke-dashoffset="${-bpR * 4.5}"/>
+        <circle r="${bpR}" fill="url(#bigPlanet)"/><circle r="${bpR}" fill="url(#shade)"/>
+        <path d="M${-bpR * 0.9},${-bpR * 0.2} Q0,${-bpR * 0.05} ${bpR * 0.9},${-bpR * 0.35}" stroke="#d6c9ff" stroke-width="${8 * S}" fill="none" opacity=".5"/>
+        <ellipse rx="${bpR * 1.9}" ry="${bpR * 0.45}" fill="none" stroke="#f2c9ff" stroke-width="${6 * S}" transform="rotate(-18)" stroke-dasharray="${bpR * 4.5} ${bpR * 9}" stroke-dashoffset="${bpR * 0.2}"/>
+      </g>`;
+    drawPlanets();
+  }
+
+  // little planets at each stop, plus a launch rock and the sleepy moon
+  let lit = 0;
+  function planetArt(i) {
+    if (i === BREATHS) { // the sleepy moon Buddy rests on at the end
+      const r = 58;
+      return `<circle class="halo" r="${r * 2.4}" fill="url(#goldGlow)"/>
+        <circle class="ring" r="${r + 14}" fill="none" stroke="#fff6c8" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/>
+        <circle r="${r}" fill="url(#moonGrad)" stroke="#c9b06a" stroke-width="4"/>
+        <circle cx="-28" cy="-14" r="10" fill="#e7d49a"/><circle cx="30" cy="20" r="7" fill="#e7d49a"/><circle cx="18" cy="-32" r="5" fill="#e7d49a"/>
+        <path d="M-24,8 Q-16,14 -8,8 M8,8 Q16,14 24,8" stroke="#8a6f2a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M-8,24 Q0,30 8,24" stroke="#8a6f2a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <circle cx="-32" cy="22" r="7" fill="#ff9fb4" opacity=".5"/><circle cx="32" cy="22" r="7" fill="#ff9fb4" opacity=".5"/>
+        <circle class="dark" r="${r}" fill="#1c1745" opacity=".35"/>`;
+    }
+    if (i === 0) { // launch rock
+      return `<path d="M-44,0 C-44,-12 44,-12 44,0 C40,20 20,30 0,30 C-20,30 -40,20 -44,0 Z" fill="#8f86b8" stroke="#5e5590" stroke-width="4" stroke-linejoin="round"/>
+        <ellipse cy="-2" rx="40" ry="7" fill="#bdb5e0"/><circle cx="-14" cy="14" r="5" fill="#6f6699"/><circle cx="16" cy="18" r="4" fill="#6f6699"/>`;
+    }
+    const c = COLORS[(i - 1) % COLORS.length], r = 26;
+    const ringed = i % 3 === 2;
+    return `<circle class="halo" r="${r * 2.6}" fill="url(#goldGlow)"/>
+      <circle class="ring" r="${r + 12}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/>
+      ${ringed ? `<path d="M${-r * 1.7},2 A${r * 1.7},${r * 0.45} 0 0 1 ${r * 1.7},2" fill="none" stroke="#fff" stroke-width="5" opacity=".7" transform="rotate(-14)"/>` : ''}
+      <circle r="${r}" fill="${c}" stroke="#fff" stroke-width="4"/>
+      <circle r="${r}" fill="url(#shade)"/>
+      <path d="M${-r * 0.8},-6 Q0,0 ${r * 0.8},-10" stroke="#fff" stroke-width="5" fill="none" opacity=".35" stroke-linecap="round"/>
+      ${ringed ? `<path d="M${-r * 1.7},2 A${r * 1.7},${r * 0.45} 0 0 0 ${r * 1.7},2" fill="none" stroke="#fff" stroke-width="5" opacity=".9" transform="rotate(-14)"/>` : ''}
+      <circle class="dark" r="${r}" fill="#1c1745" opacity=".45"/>`;
+  }
+  // where a planet sits compared with the spot Buddy floats to (just below his crossed legs)
+  const planetCenter = i => { const s = stops[i], r = i === BREATHS ? moonR : i === 0 ? 0 : 26 * G; return { x: s.x, y: s.y + (i === 0 ? 4 * G : r - 8 * G) }; };
+  function drawPlanets() {
+    $('planets').innerHTML = stops.map((s, i) => {
+      const p = planetCenter(i);
+      return `<g class="planet" data-i="${i}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${G.toFixed(3)})">${planetArt(i)}</g>`;
+    }).join('');
+    updatePlanets();
+  }
+  function updatePlanets(next) {
+    document.querySelectorAll('.planet').forEach(g => {
+      const i = +g.dataset.i;
+      g.classList.toggle('lit', i > 0 && i <= lit);
+      g.classList.toggle('next', next !== undefined && i === next);
+    });
+  }
+
+  function flyStar(i) {
+    const from = planetCenter(i + 1), seg = segs[i].el.getBoundingClientRect();
+    const d = document.createElement('div');
+    d.className = 'flystar';
+    d.innerHTML = starSvg(COLORS[i % COLORS.length]);
+    document.body.appendChild(d);
+    const tx = seg.left + seg.width / 2, ty = seg.top + seg.height / 2;
+    const midX = (from.x + tx) / 2, midY = Math.min(from.y, ty) - 80;
+    const done = () => { d.remove(); segs[i].el.classList.add('got'); };
+    if (d.animate) {
+      const a = d.animate([
+        { transform: `translate(${from.x}px,${from.y}px) scale(1.4) rotate(0deg)` },
+        { transform: `translate(${midX}px,${midY}px) scale(1.6) rotate(180deg)`, offset: 0.4 },
+        { transform: `translate(${tx}px,${ty}px) scale(.9) rotate(360deg)` },
+      ], { duration: Math.max(500, 1000 / SPEED), easing: 'ease-in-out', fill: 'forwards' });
+      a.onfinish = done;
+    } else done();
+  }
+
+  // ---------- sound (all generated in code, no files) ----------
+  // Every sound is drawn into a little WAV file at load time and played with plain <audio> players.
+  // Plain audio players are more dependable on iPhone/iPad than the Web Audio API (which the
+  // ring/silent switch can silence) and they also work inside app previews that block Web Audio.
+  let muted = false;
+  try { muted = localStorage.getItem('timers-muted') === '1'; } catch (e) {}
+  const VOL = 0.8, RATE = 22050;
+  function makeBuf(secs) { return new Float32Array(Math.ceil(secs * RATE)); }
+  function addTone(buf, freq, start, dur, type = 'sine', vol = 0.25, slideTo) {
+    const s0 = Math.floor(start * RATE), n = Math.floor(dur * RATE);
+    let ph = 0;
+    for (let i = 0; i < n && s0 + i < buf.length; i++) {
+      const k = i / n, t = i / RATE;
+      const f = slideTo ? freq * Math.pow(slideTo / freq, k) : freq;
+      ph += f / RATE;
+      const x = ph % 1;
+      let w = type === 'square' ? (x < 0.5 ? 0.6 : -0.6) : type === 'triangle' ? 4 * Math.abs(x - 0.5) - 1 : Math.sin(2 * Math.PI * x);
+      const env = Math.min(1, t / 0.015) * Math.pow(0.0005, k); // quick fade in, smooth fade out
+      buf[s0 + i] += w * vol * env;
+    }
+  }
+  // soft breath: noise through a sweeping band filter, plus a calm hum.
+  // The breath out is lower and rounder, like a gentle rocket.
+  function addWhoosh(buf, up, secs) {
+    const n = Math.floor(secs * RATE);
+    let b1 = 0, b2 = 0, a1 = 0, a2 = 0, ph = 0;
+    for (let i = 0; i < n && i < buf.length; i++) {
+      const k = i / n;
+      const fc = up ? 300 * Math.pow(1300 / 300, k) : 700 * Math.pow(160 / 700, k);
+      const w0 = 2 * Math.PI * fc / RATE, alpha = Math.sin(w0) / (2 * 1.2), cs = Math.cos(w0), a0 = 1 + alpha;
+      const x = Math.random() * 2 - 1;
+      const y = ((alpha) * x - alpha * b2 + 2 * cs * a1 - (1 - alpha) * a2) / a0;
+      b2 = b1; b1 = x; a2 = a1; a1 = y;
+      const env = up ? (k < 0.3 ? k / 0.3 : Math.pow(1 - (k - 0.3) / 0.7, 1.5)) : (k < 0.12 ? k / 0.12 : Math.pow(1 - (k - 0.12) / 0.88, 1.3));
+      const hf = up ? 220 * Math.pow(1.5, k) : 165 * Math.pow(1 / 1.3, k);
+      ph += hf / RATE;
+      buf[i] += (y * (up ? 0.55 : 0.75) + Math.sin(2 * Math.PI * ph) * 0.12) * env;
+    }
+  }
+  function toWavUrl(buf) {
+    const n = buf.length, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] * VOL)) * 32767, true);
+    return URL.createObjectURL(new Blob([ab], { type: 'audio/wav' }));
+  }
+  const PENTA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+  const SND = {};
+  (function buildSounds() {
+    let b = makeBuf(0.4); addTone(b, 660, 0.02, 0.14, 'sine', 0.4); addTone(b, 990, 0.15, 0.22, 'sine', 0.4); SND.beep = toWavUrl(b);
+    b = makeBuf(0.4); addTone(b, 330, 0, 0.35, 'triangle', 0.3, 660); SND.start = toWavUrl(b);
+    b = makeBuf(IN / 1000); addWhoosh(b, true, IN / 1000); SND.in = toWavUrl(b);
+    b = makeBuf(OUT / 1000); addWhoosh(b, false, OUT / 1000); SND.out = toWavUrl(b);
+    SND.chime = PENTA.map(f => { const c = makeBuf(1); addTone(c, f, 0, 0.95, 'sine', 0.35); addTone(c, f * 2, 0.05, 0.6, 'sine', 0.1); addTone(c, f * 1.5, 0.16, 0.7, 'triangle', 0.1); return toWavUrl(c); });
+    // a soft singing-bowl "all done" bell: low hum with gentle overtones that fade slowly
+    b = makeBuf(5);
+    addTone(b, 262, 0.05, 4.8, 'sine', 0.32); addTone(b, 263.5, 0.05, 4.8, 'sine', 0.16);
+    addTone(b, 524, 0.05, 3.6, 'sine', 0.1); addTone(b, 785, 0.05, 2.6, 'sine', 0.05);
+    addTone(b, 392, 1.6, 3.2, 'sine', 0.18); addTone(b, 523, 3.0, 1.9, 'sine', 0.12);
+    SND.bell = toWavUrl(b);
+  })();
+  // A tiny silent clip used to "unlock" each player during a tap (iPhone only lets a player
+  // start on its own after it has been played once from a tap).
+  const SILENT = toWavUrl(makeBuf(0.05));
+  const players = Array.from({ length: 4 }, () => { const a = new Audio(); a.setAttribute('playsinline', ''); a.preload = 'auto'; a.unlocked = false; return a; });
+  let nextPlayer = 0;
+  // Called on every tap: unlock any player not yet unlocked, and make sure iOS plays through the silent switch.
+  function ensureAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    players.forEach(a => {
+      if (a.unlocked || !a.paused) return;
+      try { a.src = SILENT; const pr = a.play(); if (pr) pr.then(() => { a.unlocked = true; }).catch(() => {}); else a.unlocked = true; } catch (e) {}
+    });
+  }
+  // touchend / pointerup / click are the taps iPhone counts as "the user asked for sound"
+  ['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => { if (!muted) ensureAudio(); }, true));
+  function play(url) {
+    if (muted || !url) return;
+    let a = players.find(p => p.paused || p.ended);
+    if (!a) { a = players[nextPlayer]; nextPlayer = (nextPlayer + 1) % players.length; }
+    try { a.src = url; a.currentTime = 0; const pr = a.play(); if (pr) pr.catch(() => {}); } catch (e) {}
+  }
+  function stopLive() { players.forEach(a => { try { a.pause(); } catch (e) {} }); }
+  const sfx = {
+    beep() { play(SND.beep); },
+    start() { play(SND.start); },
+    breathIn() { play(SND.in); },
+    breathOut() { play(SND.out); },
+    chime(i) { play(SND.chime[i % SND.chime.length]); },
+    bell() { play(SND.bell); },
+  };
+
+  function renderMute() {
+    $('soundOn').style.display = muted ? 'none' : '';
+    $('soundOff').style.display = muted ? '' : 'none';
+    $('muteBtn').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+  $('muteBtn').addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('timers-muted', muted ? '1' : '0'); } catch (e) {}
+    if (!muted) { ensureAudio(); sfx.beep(); } // a little test beep so you know sound works
+    else stopLive();
+    renderMute();
+  });
+  renderMute();
+
+  // ---------- keep the screen awake ----------
+  let wakeLock = null;
+  async function lockScreen() {
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+  }
+  function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+
+  // ---------- Buddy ----------
+  const floater = $('floater'), aura = $('aura'), upper = $('upper'), head = $('head'), hair = $('hair');
+  const armL = $('armL'), armR = $('armR'), plume = $('plume');
+  let faceKey = '';
+  function face(eyes, mouth) {
+    if (faceKey === eyes + mouth) return; faceKey = eyes + mouth;
+    ['eyesOpen', 'eyesCalm', 'eyesHappy'].forEach(id => $(id).classList.toggle('on', id === eyes));
+    ['mouthSmile', 'mouthClosed', 'mouthBlow', 'mouthGrin'].forEach(id => $(id).classList.toggle('on', id === mouth));
+  }
+  let kidPos = { x: 0, y: 0, ax: 0, ay: 0, r: 0, mx: 0, my: 0, tilt: 0 };
+  // turn a point on Buddy's drawing (his own units) into a spot on the screen
+  function kidPoint(px, py) {
+    const lx = (px - 200) * K, ly = (py - BASE) * K, oy = -230 * K;
+    const a = kidPos.tilt * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return { x: kidPos.x + c * lx - s * (ly - oy), y: kidPos.y + oy + s * lx + c * (ly - oy) };
+  }
+  // x,y = spot under his crossed legs; p = how full of air; push = how hard the breath thruster is going;
+  // dir = which way he's travelling (unit vector)
+  function drawKid(x, y, p, tilt, push, dir, phase) {
+    floater.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${tilt.toFixed(2)},0,${(-230 * K).toFixed(1)}) scale(${K.toFixed(4)}) translate(-200,-${BASE})`);
+    upper.setAttribute('transform', `translate(200,376) scale(${(1 + 0.07 * p).toFixed(3)},${(1 + 0.05 * p).toFixed(3)}) translate(-200,-376)`);
+    head.setAttribute('transform', `translate(0,${(-6 * p).toFixed(1)})`);
+    hair.setAttribute('transform', `translate(0,${(-5 * p - 6 * push).toFixed(1)})`);
+    // hands rest in his lap; while the thruster pushes, his arms float out like he's flying
+    const a = -24 + 4 * p + 70 * push;
+    armL.setAttribute('transform', `rotate(${a.toFixed(1)},150,248)`);
+    armR.setAttribute('transform', `rotate(${(-a).toFixed(1)},250,248)`);
+    const blowing = phase === 'out';
+    $('cheekL').setAttribute('r', blowing ? 19 : 15);
+    $('cheekR').setAttribute('r', blowing ? 19 : 15);
+    // his "O" mouth shifts toward the side he's blowing
+    $('mouthBlow').setAttribute('transform', `translate(${(-dir.x * 14 - 6).toFixed(1)},0)`);
+    kidPos.x = x; kidPos.y = y; kidPos.tilt = tilt;
+    const mid = kidPoint(200, 230), mouth = kidPoint(200 - dir.x * 14, 210);
+    const r = (175 + 120 * p) * K;
+    kidPos.ax = mid.x; kidPos.ay = mid.y; kidPos.r = r; kidPos.mx = mouth.x; kidPos.my = mouth.y;
+    // the breath bubble around him
+    const breathing = phase === 'in' || phase === 'hold' || phase === 'out';
+    aura.setAttribute('cx', mid.x.toFixed(1)); aura.setAttribute('cy', mid.y.toFixed(1)); aura.setAttribute('r', r.toFixed(1));
+    aura.setAttribute('fill', phase === 'out' ? 'url(#auraOut)' : 'url(#auraIn)');
+    aura.setAttribute('stroke', phase === 'out' ? '#cdeeff' : '#ffffff');
+    aura.setAttribute('opacity', breathing ? '0.95' : '0.35');
+    aura.setAttribute('stroke-dashoffset', (performance.now() / 60).toFixed(0));
+    // a soft glowing jet behind his mouth while he blows
+    const len = 120 * G * push;
+    plume.setAttribute('cx', (mouth.x - dir.x * len * 0.6).toFixed(1));
+    plume.setAttribute('cy', (mouth.y - dir.y * len * 0.6).toFixed(1));
+    plume.setAttribute('rx', len.toFixed(1)); plume.setAttribute('ry', (len * 0.4).toFixed(1));
+    plume.setAttribute('transform', `rotate(${(Math.atan2(dir.y, dir.x) * 180 / Math.PI).toFixed(1)},${(mouth.x - dir.x * len * 0.6).toFixed(1)},${(mouth.y - dir.y * len * 0.6).toFixed(1)})`);
+    plume.setAttribute('opacity', (0.85 * Math.min(1, push * 1.5)).toFixed(2));
+  }
+
+  let lastFx = 0;
+  function sip(now) { // little stardust sparkles drawn in while breathing in
+    if (now - lastFx < 150) return; lastFx = now;
+    const ang = Math.random() * Math.PI * 2, d = kidPos.r * (1.7 + Math.random() * 0.6);
+    const sx = kidPos.ax + Math.cos(ang) * d, sy = kidPos.ay + Math.sin(ang) * d;
+    const sc = G * 0.4;
+    const wrap = el('g', { transform: `translate(${sx.toFixed(1)},${sy.toFixed(1)}) scale(${sc.toFixed(2)})` }, $('sips'));
+    const c = el('use', { href: '#starPath', class: 'sip', fill: ['#fff', '#ffd23f', '#a5f3c4', '#9fdcff'][Math.floor(Math.random() * 4)] }, wrap);
+    c.style.setProperty('--dx', `${(-Math.cos(ang) * d * 0.85 / sc).toFixed(0)}px`);
+    c.style.setProperty('--dy', `${(-Math.sin(ang) * d * 0.85 / sc).toFixed(0)}px`);
+    setTimeout(() => wrap.remove(), 1200);
+  }
+  // puffy breath clouds shooting out behind him, like a soft rocket jet
+  function puff(now, dir, push) {
+    if (now - lastFx < 90) return; lastFx = now;
+    const spread = (Math.random() - 0.5) * 0.6;
+    const bx = -dir.x * Math.cos(spread) + dir.y * Math.sin(spread), by = -dir.y * Math.cos(spread) - dir.x * Math.sin(spread);
+    const dist = (110 + Math.random() * 70) * G * (0.5 + push);
+    const c = el('circle', {
+      class: 'puff', cx: kidPos.mx.toFixed(1), cy: kidPos.my.toFixed(1), r: ((8 + Math.random() * 8) * G).toFixed(1),
+      fill: '#fff', stroke: '#9fdcff', 'stroke-width': 3, opacity: .95,
+    }, $('puffs'));
+    c.style.setProperty('--dx', `${(bx * dist).toFixed(0)}px`);
+    c.style.setProperty('--dy', `${(by * dist).toFixed(0)}px`);
+    setTimeout(() => c.remove(), 1600);
+    if (Math.random() < 0.5) { // a few tiny sparkles in the jet
+      const g = el('g', { transform: `translate(${kidPos.mx.toFixed(1)},${kidPos.my.toFixed(1)}) scale(${(G * 0.3).toFixed(2)})` }, $('puffs'));
+      const st = el('use', { href: '#starPath', class: 'spark', fill: ['#fff6b0', '#9fdcff', '#ffb3d4'][Math.floor(Math.random() * 3)] }, g);
+      st.style.setProperty('--dx', `${(bx * dist * 1.2 / (G * 0.3)).toFixed(0)}px`);
+      st.style.setProperty('--dy', `${(by * dist * 1.2 / (G * 0.3) + (Math.random() - 0.5) * 120).toFixed(0)}px`);
+      setTimeout(() => g.remove(), 1100);
+    }
+  }
+
+  // ---------- timer state ----------
+  let state = 'ready';      // ready | running | paused | done
+  let elapsedBefore = 0, runStart = 0, doneAt = 0;
+  let lastPhaseKey = '';
+  const elapsed = () => state === 'running' ? elapsedBefore + (Date.now() - runStart) : elapsedBefore;
+  const dirOf = n => { const A = stops[n], B = stops[n + 1]; const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1; return { x: dx / L, y: dy / L }; };
+
+  function setState(s) {
+    state = s;
+    document.body.classList.remove('ready', 'running', 'paused', 'done');
+    document.body.classList.add(s);
+    const btn = $('mainBtn');
+    btn.className = 'bigbtn ' + (s === 'running' ? 'pause' : s === 'done' ? 'again' : 'play');
+    $('icoPlay').style.display = (s === 'ready' || s === 'paused') ? '' : 'none';
+    $('icoPause').style.display = s === 'running' ? '' : 'none';
+    $('icoAgain').style.display = s === 'done' ? '' : 'none';
+    btn.setAttribute('aria-label', s === 'running' ? 'Pause' : s === 'done' ? 'Breathe again' : 'Start');
+    $('homeBtn').classList.toggle('hidden', s === 'running');
+  }
+
+  // where we are in breath n: phase, f = how far through the phase, p = how full of air,
+  // s = how far along the trip to the next planet, push = thruster strength, m = meter fill
+  function where(t) {
+    const n = Math.min(BREATHS - 1, Math.floor(t / BREATH));
+    let x = t - n * BREATH;
+    const m = Math.min(1, x / (IN + HOLD + OUT));
+    if (x < IN) return { n, phase: 'in', f: x / IN, p: ease(x / IN), s: 0, push: 0, m };
+    x -= IN;
+    if (x < HOLD) return { n, phase: 'hold', f: x / HOLD, p: 1, s: 0, push: 0, m };
+    x -= HOLD;
+    // the trip runs through the breath out and the glide: speeds up while he blows, then coasts to a stop
+    const trip = (x) / (OUT + GLIDE);
+    // speeds up while he blows (first 60% of the trip), then coasts to a gentle stop
+    const s = trip < 0.6 ? 0.6 * Math.pow(trip / 0.6, 2) : 0.6 + 0.4 * (1 - Math.pow(1 - Math.min(1, (trip - 0.6) / 0.4), 2));
+    if (x < OUT) {
+      const f = x / OUT;
+      const push = Math.min(1, f / 0.1) * (f > 0.85 ? (1 - f) / 0.15 : 1);
+      return { n, phase: 'out', f, p: 1 - ease(f), s, push, m };
+    }
+    x -= OUT;
+    return { n, phase: 'glide', f: Math.min(1, x / GLIDE), p: 0, s: Math.min(1, s), push: 0, m: 1 };
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const bob = Math.sin(now / 900) * 5 * G;
+    const sway = Math.sin(now / 1300) * 3;
+    if (state === 'ready') {
+      face('eyesCalm', 'mouthSmile');
+      drawKid(stops[0].x, stops[0].y + bob, 0, sway, 0, dirOf(0), 'ready');
+      return;
+    }
+    if (state === 'done') {
+      // all done: settle onto the sleepy moon and rest in a soft golden glow
+      const since = now - doneAt, slow = 0.5 + 0.5 * Math.sin(since / 1600), on = Math.min(1, since / 2500);
+      const M = stops[BREATHS];
+      face('eyesCalm', 'mouthSmile');
+      drawKid(M.x, M.y + Math.sin(now / 1500) * 3 * G, 0.3 + 0.4 * slow * on, Math.sin(now / 2200) * 2, 0, dirOf(BREATHS - 1), 'done');
+      const glow = $('glow'), mc = planetCenter(BREATHS);
+      glow.setAttribute('cx', mc.x.toFixed(1)); glow.setAttribute('cy', (mc.y - moonR).toFixed(1));
+      glow.setAttribute('r', ((260 + Math.sin(since / 1600) * 14) * G).toFixed(1)); glow.setAttribute('opacity', (0.9 * on).toFixed(2));
+      document.querySelectorAll('.rip').forEach((c, i) => {
+        const q = ((since / 4500) + i / 3) % 1;
+        c.setAttribute('cx', kidPos.ax.toFixed(1)); c.setAttribute('cy', kidPos.ay.toFixed(1));
+        c.setAttribute('r', (kidPos.r * (1 + q * 3)).toFixed(1));
+        c.setAttribute('opacity', ((1 - q) * 0.6 * on).toFixed(2));
+      });
+      return;
+    }
+    const t = Math.min(elapsed(), TOTAL);
+    if (state === 'running' && t >= TOTAL) { finish(now); return; }
+    const w = where(t);
+    const A = stops[w.n], B = stops[w.n + 1], dir = dirOf(w.n);
+    const x = A.x + (B.x - A.x) * w.s;
+    // floats up a little as he breathes in, settles as he breathes out
+    const y = A.y + (B.y - A.y) * w.s + bob - 14 * G * w.p;
+    // leans into the push, like he's flying
+    const lean = (w.phase === 'out' ? w.push : w.phase === 'glide' ? 1 - w.f : 0) * 14 * Math.sign(dir.x || 0.001);
+    drawKid(x, y, w.p, sway * (1 - w.push) + lean, state === 'running' ? w.push : w.push * 0.5, dir, w.phase);
+
+    segs.forEach((sg, i) => {
+      const v = i < w.n ? 1 : i === w.n ? w.m : 0;
+      sg.fill.style.width = (v * 100).toFixed(1) + '%';
+      sg.el.classList.toggle('now', i === w.n && w.phase !== 'glide');
+    });
+
+    if (state !== 'running') return;
+    const key = w.n + w.phase;
+    if (key !== lastPhaseKey) {
+      lastPhaseKey = key;
+      if (w.phase === 'in') { face('eyesCalm', 'mouthClosed'); updatePlanets(w.n + 1); sfx.breathIn(); }
+      if (w.phase === 'hold') face('eyesCalm', 'mouthClosed');
+      if (w.phase === 'out') { face('eyesCalm', 'mouthBlow'); sfx.breathOut(); }
+      if (w.phase === 'glide') face('eyesOpen', 'mouthSmile');
+    }
+    if (w.phase === 'glide' && w.f > 0.55 && lit <= w.n) { face('eyesHappy', 'mouthSmile'); earnStar(w.n); }
+    if (w.phase === 'in') sip(now);
+    if (w.phase === 'out' && w.push > 0.05) puff(now, dir, w.push);
+  }
+
+  function earnStar(n) {
+    while (lit <= n) {
+      const i = lit++;
+      flyStar(i);
+      if (i === n) sfx.chime(i);
+    }
+    updatePlanets();
+  }
+
+  function start() {
+    ensureAudio();
+    sfx.start();
+    resetVisuals();
+    elapsedBefore = 0;
+    resume();
+  }
+  function resume() {
+    ensureAudio();
+    runStart = Date.now();
+    lastPhaseKey = '';
+    setState('running');
+    lockScreen();
+  }
+  function pause() {
+    elapsedBefore = elapsed();
+    setState('paused');
+    stopLive();
+    unlockScreen();
+  }
+  function finish(now) {
+    elapsedBefore = TOTAL;
+    earnStar(BREATHS - 1);
+    segs.forEach(s => { s.fill.style.width = '100%'; s.el.classList.remove('now'); });
+    setState('done');
+    stopLive();
+    unlockScreen();
+    doneAt = now;
+    updatePlanets();
+    sfx.bell();
+  }
+  function resetVisuals() {
+    document.querySelectorAll('.rip').forEach(c => c.setAttribute('opacity', 0));
+    $('glow').setAttribute('opacity', 0);
+    lit = 0;
+    segs.forEach(s => { s.el.classList.remove('got', 'now'); s.fill.style.width = '0%'; });
+    updatePlanets(1);
+    face('eyesCalm', 'mouthSmile');
+  }
+
+  $('mainBtn').addEventListener('click', () => {
+    if (state === 'ready' || state === 'done') start();
+    else if (state === 'running') pause();
+    else if (state === 'paused') resume();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state === 'running') lockScreen();
+  });
+
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 120); });
+  setState('ready');
+  layout();
+  updatePlanets(1);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

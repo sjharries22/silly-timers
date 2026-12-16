@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5b2a86">
+<title>Silly Timers</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  body { background: radial-gradient(circle at 50% 30%, #8f4fd6, #5b2a86 55%, #2c1050); font-family: -apple-system, system-ui, sans-serif;
+         display: flex; flex-wrap: wrap; gap: 28px; align-items: center; justify-content: center;
+         padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px); min-height: 100vh; }
+  a.tile { width: min(80vw, 300px); aspect-ratio: 1; border-radius: 48px; border: 8px solid #fff; background: #4cd964;
+           display: grid; place-items: center; box-shadow: 0 12px 0 rgba(0,0,0,.25); animation: bob 1.4s ease-in-out infinite alternate; }
+  a.tile:active { transform: translateY(8px); box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  a.tile svg { width: 80%; height: 80%; }
+  @keyframes bob { to { transform: rotate(3deg) translateY(-6px); } }
+</style>
+</head>
+<body>
+  <!-- One big picture button per timer. Add new timers here. -->
+  <a class="tile" href="brushing/" aria-label="Tooth brushing timer">
+    <svg viewBox="0 0 120 120">
+      <path d="M60,10 C95,10 110,35 110,62 C110,92 90,112 60,112 C30,112 10,92 10,62 C10,35 25,10 60,10 Z" fill="#8ef58a" stroke="#1d7a31" stroke-width="4"/>
+      <circle cx="42" cy="38" r="12" fill="#fff" stroke="#1d7a31" stroke-width="3"/><circle cx="44" cy="40" r="5" fill="#222"/>
+      <circle cx="80" cy="36" r="10" fill="#fff" stroke="#1d7a31" stroke-width="3"/><circle cx="81" cy="38" r="4.5" fill="#222"/>
+      <path d="M26,58 Q60,54 94,58 Q98,82 90,100 Q60,106 30,100 Q22,82 26,58 Z" fill="#7a1430" stroke="#1d7a31" stroke-width="3"/>
+      <g fill="#fffdf3"><path d="M32,60 L44,60 L38,74 Z"/><path d="M48,59 L60,59 L54,74 Z"/><path d="M64,59 L76,59 L70,74 Z"/><path d="M80,60 L90,60 L85,73 Z"/></g>
+      <g transform="translate(70,86) rotate(-20)"><rect x="0" y="-4" width="48" height="8" rx="4" fill="#4fc3f7" stroke="#1769aa" stroke-width="2"/><rect x="-14" y="-12" width="18" height="10" rx="2" fill="#fff" stroke="#1769aa" stroke-width="2"/></g>
+    </svg>
+  </a>
+<a class="tile" href="germ-blaster/" aria-label="Super germ blaster brushing timer" style="background:#3b8ff0">
+  <svg viewBox="0 0 120 120">
+    <path d="M30,70 L90,70 L104,112 Q60,104 16,112 Z" fill="#e63946" stroke="#a4161a" stroke-width="3"/>
+    <circle cx="60" cy="58" r="34" fill="#e3ab7e"/>
+    <path d="M26,52 C24,24 44,14 60,20 C76,12 98,24 94,52 C88,40 76,36 60,38 C44,36 32,40 26,52 Z" fill="#1c1714"/>
+    <path d="M26,54 C30,42 50,42 60,49 C70,42 90,42 94,54 C92,66 72,67 60,60 C48,67 28,66 26,54 Z" fill="#1769aa"/>
+    <circle cx="46" cy="55" r="7" fill="#fff"/><circle cx="74" cy="55" r="7" fill="#fff"/>
+    <circle cx="47" cy="56" r="4" fill="#3a2418"/><circle cx="73" cy="56" r="4" fill="#3a2418"/>
+    <path d="M44,70 Q60,88 76,70 Z" fill="#7a1430"/>
+  </svg>
+</a>
+  <a class="tile" href="toy-cleanup/" aria-label="Toy cleanup timer" style="background:#ffb547">
+    <svg viewBox="0 0 120 120">
+      <ellipse cx="60" cy="100" rx="50" ry="10" fill="#ff7fb0"/>
+      <path d="M58,62 C90,58 112,74 112,92 L58,96 Z" fill="#3fbf5a" stroke="#1f7a35" stroke-width="3"/>
+      <path d="M62,80 C40,80 18,82 10,86 C4,90 6,98 14,98 C34,98 50,96 62,94 Z" fill="#4fcf62" stroke="#1f7a35" stroke-width="3"/>
+      <path d="M64,60 C44,58 26,60 12,66 C4,70 6,78 14,78 C34,76 50,76 64,76 Z" fill="#4fcf62" stroke="#1f7a35" stroke-width="3" transform="rotate(-14 64 76)"/>
+      <circle cx="56" cy="50" r="10" fill="#fff" stroke="#1f7a35" stroke-width="3"/><circle cx="53" cy="49" r="4.5" fill="#1a1a2e"/>
+      <circle cx="74" cy="48" r="9" fill="#fff" stroke="#1f7a35" stroke-width="3"/><circle cx="71" cy="47" r="4" fill="#1a1a2e"/>
+      <circle cx="28" cy="34" r="12" fill="#ff4d6d" stroke="#b81f3f" stroke-width="3"/>
+      <rect x="84" y="18" width="20" height="20" rx="4" fill="#36a9e1" stroke="#1d6fa0" stroke-width="3" transform="rotate(12 94 28)"/>
+    </svg>
+  </a>
+  <a class="tile" href="breathing/" aria-label="Deep breath timer" style="background:#4fc3f7">
+    <svg viewBox="0 0 120 120">
+      <circle cx="60" cy="58" r="40" fill="#fff" stroke="#1769aa" stroke-width="4"/>
+      <circle cx="60" cy="58" r="28" fill="#bff0ff"/>
+      <circle cx="48" cy="52" r="5" fill="#222"/><circle cx="72" cy="52" r="5" fill="#222"/>
+      <circle cx="40" cy="64" r="5" fill="#ff8fb8" opacity=".7"/><circle cx="80" cy="64" r="5" fill="#ff8fb8" opacity=".7"/>
+      <ellipse cx="60" cy="68" rx="6" ry="7" fill="#7a1430"/>
+      <path d="M60,98 C56,104 64,108 60,114" stroke="#1769aa" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M14,40 Q6,58 14,76 M106,40 Q114,58 106,76" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </svg>
+  </a>
+  <a class="tile" href="balloon-dragon/" aria-label="Dragon balloon breathing timer" style="background:#a66bff">
+    <svg viewBox="0 0 120 120">
+      <path d="M38,40 L32,18 L50,34 Z M60,34 L64,14 L74,36 Z" fill="#fff3c4" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="52" cy="62" r="28" fill="#5fd67f" stroke="#2b2b2b" stroke-width="4"/>
+      <ellipse cx="76" cy="70" rx="20" ry="14" fill="#5fd67f" stroke="#2b2b2b" stroke-width="4"/>
+      <circle cx="52" cy="62" r="24" fill="#5fd67f"/>
+      <circle cx="46" cy="54" r="7" fill="#fff" stroke="#2b2b2b" stroke-width="2"/><circle cx="48" cy="55" r="3.5" fill="#222"/>
+      <circle cx="62" cy="76" r="5" fill="#ff8fb8" opacity=".8"/>
+      <circle cx="96" cy="74" r="4" fill="#7a2140"/>
+      <ellipse cx="108" cy="58" rx="10" ry="12" fill="#ff5f6d" stroke="#2b2b2b" stroke-width="3" transform="rotate(30 108 58)"/>
+    </svg>
+  </a>
+  <a class="tile" href="floating-breaths/" aria-label="Floating calm breathing timer" style="background:#6ec3ff">
+    <svg viewBox="0 0 120 120">
+      <circle cx="60" cy="58" r="44" fill="#a5f3c4" opacity=".5" stroke="#fff" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round"/>
+      <path d="M30,92 C36,82 60,84 90,94 C94,98 90,104 84,104 C64,102 40,102 34,100 C28,98 28,94 30,92 Z" fill="#c4c9d0" stroke="#7d8590" stroke-width="3"/>
+      <path d="M42,70 C42,56 78,56 78,70 L80,92 L40,92 Z" fill="#2a3a80" stroke="#16204a" stroke-width="3"/>
+      <circle cx="60" cy="44" r="18" fill="#d9a073" stroke="#a86b42" stroke-width="3"/>
+      <path d="M42,44 C40,26 52,20 60,24 C68,20 82,26 78,44 C74,36 66,32 60,34 C54,32 46,36 42,44 Z" fill="#1b1512"/>
+      <path d="M51,46 Q55,49 59,46 M61,46 Q65,49 69,46" stroke="#3a2210" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M55,53 Q60,56 65,53" stroke="#7a3320" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M100,18 L103,25 L110,26 L105,31 L106,38 L100,35 L94,38 L95,31 L90,26 L97,25 Z" fill="#ffd23f" stroke="#fff" stroke-width="2"/>
+    </svg>
+  </a>
+  <a class="tile" href="space-thruster/" aria-label="Space breathing timer" style="background:#2b2266">
+    <svg viewBox="0 0 120 120">
+      <circle cx="22" cy="22" r="2" fill="#fff"/><circle cx="100" cy="30" r="2.5" fill="#fff"/><circle cx="92" cy="100" r="2" fill="#fff"/>
+      <circle cx="78" cy="84" r="18" fill="#fff4d6" stroke="#c9b06a" stroke-width="3"/>
+      <path d="M70,84 q4,4 8,0 M82,84 q4,4 8,0" stroke="#8a6f2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="56" cy="46" r="20" fill="#e9b48a" stroke="#a86b42" stroke-width="3"/>
+      <path d="M36,44 C34,26 50,20 60,24 C72,22 80,32 76,44 C70,36 60,34 52,36 C46,36 40,40 36,44 Z" fill="#1b1512"/>
+      <path d="M48,48 q4,3 8,0 M60,48 q4,3 8,0" stroke="#3a2210" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="50" cy="58" r="3.5" fill="#7a1f1f"/>
+      <g fill="#fff" stroke="#9fdcff" stroke-width="2"><circle cx="36" cy="66" r="6"/><circle cx="24" cy="78" r="8"/><circle cx="12" cy="94" r="10"/></g>
+    </svg>
+  </a>
+<a class="tile" href="boat-breaths/" aria-label="Sailboat breathing timer" style="background:#8cc4d6">
+  <svg viewBox="0 0 120 120">
+    <rect x="58" y="18" width="5" height="62" rx="2" fill="#b07a46"/>
+    <path d="M64,22 Q92,50 96,78 L64,78 Z" fill="#ffd56b" stroke="#fff" stroke-width="3"/>
+    <path d="M18,80 L104,78 C100,94 90,100 80,100 L34,100 C26,98 20,90 18,80 Z" fill="#ff7b72" stroke="#c94a45" stroke-width="3"/>
+    <path d="M10,108 Q30,102 50,108 T90,108 T120,108" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </svg>
+</a>
+  <!-- New timers get a tile here. -->
+</body>
+</html>

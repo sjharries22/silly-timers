@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#b9a6e0">
+<title>Buddy's Sailboat Breaths</title>
+<meta name="claude:search" content="A calm deep-breathing timer for young kids. A cartoon boy sits on a grassy bank by a still, glowing lake at sunset. He breathes in slowly inside a soft bubble, then blows out, and his breath becomes a gentle breeze that fills the sail of a little toy boat and pushes it across the water. Each breath carries the boat to a lily pad whose flower opens and fills a piece of the calm meter. After the last breath the boat reaches a tiny island, the lighthouse glows softly, slow rings spread across the water and a gentle bell rings. Picture-only, with a big start button and a mute button.">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation;
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  body { background: #5fb7c4; color: #fff; }
+  #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+
+  .ui { position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px); }
+  .ui button, .ui a { pointer-events: auto; }
+  .topbar { width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 84px; }
+  .iconbtn {
+    width: 84px; height: 84px; border-radius: 50%; border: 6px solid #fff;
+    display: grid; place-items: center; cursor: pointer; padding: 0; color: #fff; text-decoration: none;
+    background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.45), rgba(150,120,200,.45) 55%, rgba(110,85,170,.5));
+    box-shadow: 0 6px 0 rgba(0,0,0,.18);
+  }
+  .iconbtn:active { transform: scale(.92); }
+  .iconbtn svg { width: 46px; height: 46px; }
+  .hidden { visibility: hidden; }
+  .bottom { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+
+  /* ---- calm meter ---- */
+  .meter { display: flex; gap: 6px; padding: 6px; border-radius: 30px; border: 5px solid #fff;
+    background: rgba(255,255,255,.18); width: min(92vw, 520px); box-shadow: 0 6px 0 rgba(0,0,0,.15); }
+  .seg { flex: 1; height: 30px; border-radius: 18px; background: rgba(255,255,255,.28); position: relative; overflow: visible; }
+  .seg .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 18px;
+    background-image: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,0) 60%); background-color: var(--c); }
+  .seg .star { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; transform: scale(0);
+    transition: transform .6s cubic-bezier(.3,1.5,.5,1); filter: drop-shadow(0 2px 0 rgba(0,0,0,.2)); }
+  .seg.got .star { transform: scale(1); }
+  .seg.now { animation: segGlow 1.8s ease-in-out infinite; }
+  @keyframes segGlow { 50% { box-shadow: 0 0 0 4px rgba(255,255,255,.6); } }
+  .done .meter { animation: meterGlow 4s ease-in-out infinite; }
+  @keyframes meterGlow { 50% { box-shadow: 0 0 0 8px rgba(255,236,170,.5), 0 6px 0 rgba(0,0,0,.15); } }
+
+  .flystar { position: fixed; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none; z-index: 5; }
+
+  .bigbtn {
+    position: relative; width: 140px; height: 140px; border-radius: 50%; border: 8px solid #fff; padding: 0;
+    display: grid; place-items: center; cursor: pointer; color: #fff;
+    box-shadow: 0 10px 0 rgba(0,0,0,.22), inset 0 -10px 0 rgba(0,0,0,.12);
+  }
+  .bigbtn::after { content: ""; position: absolute; left: 22%; top: 12%; width: 38%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.45); transform: rotate(-25deg); pointer-events: none; }
+  .bigbtn:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0,0,0,.22); }
+  .bigbtn svg { width: 70px; height: 70px; }
+  .play  { background: radial-gradient(circle at 40% 30%, #9cffaa, #4cd964 45%, #1f9e43); animation: boing 2.4s cubic-bezier(.3,1.6,.5,1) infinite; }
+  .pause { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
+  .again { background: radial-gradient(circle at 40% 30%, #ffe9a8, #f5b942 45%, #c98a12); animation: breathe 4s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.06); } }
+  @keyframes boing { 0%,60%,100% { transform: scale(1); } 20% { transform: scale(1.1, .93); } 35% { transform: scale(.96, 1.05); } }
+
+  /* ---- world bits ---- */
+  .face { display: none; }
+  .face.on { display: inline; }
+  .blink { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 4s infinite; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  .shim { animation: shim 7s ease-in-out infinite alternate; }
+  @keyframes shim { from { transform: translateX(-10px); opacity: .2; } to { transform: translateX(10px); opacity: .6; } }
+  .cloud { animation: cloud 40s ease-in-out infinite alternate; }
+  @keyframes cloud { to { transform: translateX(40px); } }
+  .reed { transform-box: fill-box; transform-origin: 50% 100%; animation: reed 5s ease-in-out infinite alternate; }
+  @keyframes reed { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  .pad .bloom { transform-box: fill-box; transform-origin: 50% 70%; transform: scale(0); transition: transform 1.4s cubic-bezier(.3,1.4,.5,1); }
+  .pad.lit .bloom { transform: scale(1); }
+  .pad .bud { transition: opacity .8s; }
+  .pad.lit .bud { opacity: 0; }
+  .pad .halo { opacity: 0; transition: opacity 1.4s; }
+  .pad.lit .halo { opacity: .8; }
+  .pad .ring { opacity: 0; }
+  .pad.next .ring { animation: nextPulse 2s ease-in-out infinite; }
+  @keyframes nextPulse { 0%,100% { opacity: .15; } 50% { opacity: .85; } }
+  #lamp { transition: fill 2s; }
+  .sip { animation: sip 1.1s ease-in forwards; }
+  @keyframes sip { from { transform: translate(0,0) scale(1); opacity: 0; } 25% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+  .wake { animation: wake 2.6s ease-out forwards; }
+  @keyframes wake { from { transform: scale(.4); opacity: .75; } to { transform: scale(2.2); opacity: 0; } }
+  .sip, .wake { transform-box: fill-box; transform-origin: 50% 50%; }
+
+  @media (orientation: landscape) and (max-height: 600px) {
+    .ui { flex-direction: row; align-items: stretch; }
+    .topbar { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 12px); right: calc(env(safe-area-inset-right) + 12px); width: auto; }
+    .bottom { position: absolute; left: calc(env(safe-area-inset-left) + 12px); right: calc(env(safe-area-inset-right) + 12px); bottom: calc(env(safe-area-inset-bottom) + 10px); width: auto; flex-direction: row; justify-content: space-between; align-items: flex-end; }
+    .meter { width: auto; flex: 1; margin-right: 16px; max-width: 560px; }
+    .seg { height: 24px; }
+    .bigbtn { width: 116px; height: 116px; margin-bottom: calc(50vh - 120px); }
+    .bigbtn svg { width: 58px; height: 58px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shim, .cloud, .reed, .play, .again { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<svg id="world" aria-label="Buddy sits by a calm lake. Each time he breathes out, his breath is a gentle breeze that pushes his toy sailboat to the next lily pad, and at the end to a little island with a lighthouse.">
+  <defs>
+    <radialGradient id="skin" cx="45%" cy="38%" r="70%"><stop offset="0" stop-color="#e9b48a"/><stop offset="1" stop-color="#c98a5e"/></radialGradient>
+    <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34449a"/><stop offset="1" stop-color="#1f2b5c"/></linearGradient>
+    <radialGradient id="auraIn"><stop offset="0" stop-color="#e9fff3" stop-opacity=".05"/><stop offset=".7" stop-color="#a5f3c4" stop-opacity=".3"/><stop offset="1" stop-color="#5fe0a0" stop-opacity=".55"/></radialGradient>
+    <radialGradient id="auraOut"><stop offset="0" stop-color="#e6f7ff" stop-opacity=".05"/><stop offset=".7" stop-color="#9fdcff" stop-opacity=".3"/><stop offset="1" stop-color="#5ab8ff" stop-opacity=".55"/></radialGradient>
+    <radialGradient id="goldGlow"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset=".5" stop-color="#ffd86b" stop-opacity=".4"/><stop offset="1" stop-color="#ffc83d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9d8fd6"/><stop offset=".45" stop-color="#d6a6d8"/><stop offset=".8" stop-color="#ffc6a8"/><stop offset="1" stop-color="#ffe0a6"/></linearGradient>
+    <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c8e6"/><stop offset=".12" stop-color="#8cc4d6"/><stop offset=".55" stop-color="#4fa9bd"/><stop offset="1" stop-color="#2f7f9c"/></linearGradient>
+    <radialGradient id="sunGlow"><stop offset="0" stop-color="#fff4d0" stop-opacity=".9"/><stop offset=".4" stop-color="#ffd9a0" stop-opacity=".45"/><stop offset="1" stop-color="#ffc0a0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bankGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9be07f"/><stop offset=".4" stop-color="#6cc46a"/><stop offset="1" stop-color="#3f9a55"/></linearGradient>
+    <pattern id="sailStripes" patternUnits="userSpaceOnUse" width="20" height="32"><rect width="20" height="32" fill="#fffdf4"/><rect y="16" width="20" height="16" fill="#ffd56b"/></pattern>
+    <path id="starPath" d="M0,-20 L5.9,-8.1 L19,-6.2 L9.5,3.1 L11.8,16.2 L0,10 L-11.8,16.2 L-9.5,3.1 L-19,-6.2 L-5.9,-8.1 Z"/>
+    <!-- the toy sailboat, drawn with its waterline at y=0 and its bow (front) to the right -->
+    <g id="boatArt">
+      <rect x="-3" y="-164" width="7" height="150" rx="3" fill="#b07a46" stroke="#7a4f27" stroke-width="2"/>
+      <path id="flag" d="M4,-164 L32,-156 L4,-148 Z" fill="#3cc6b4" stroke="#1f8a7c" stroke-width="2" stroke-linejoin="round"/>
+      <path id="sail" d="M8,-154 Q46,-100 70,-30 Q38,-24 8,-30 Z" fill="url(#sailStripes)" stroke="#d9a73a" stroke-width="3" stroke-linejoin="round"/>
+      <!-- a little green lizard painted on the sail -->
+      <g id="sailLizard" transform="translate(30,-66) scale(.42)">
+        <path d="M-30,4 C-22,-14 14,-16 26,-4 C32,2 40,0 44,-6 C42,6 32,12 22,8 C8,14 -18,16 -30,4 Z" fill="#6ee07a" stroke="#2f9e44" stroke-width="5"/>
+        <path d="M-12,8 l-6,10 M8,10 l6,10 M-6,-10 l-8,-8 M12,-10 l8,-8" stroke="#2f9e44" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="-22" cy="-2" r="4" fill="#16204a"/>
+      </g>
+      <line x1="0" y1="-28" x2="70" y2="-28" stroke="#9a6838" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-76,-18 L80,-22 C74,4 58,16 40,18 L-50,18 C-66,14 -74,2 -76,-18 Z" fill="#ff7b72" stroke="#c94a45" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-73,-6 L77,-10" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <g fill="#cfeeff" stroke="#c94a45" stroke-width="3"><circle cx="-34" cy="6" r="5"/><circle cx="-6" cy="6" r="5"/><circle cx="22" cy="6" r="5"/></g>
+    </g>
+  </defs>
+  <g id="bg"></g>
+  <g id="island"></g>
+  <g id="pads"></g>
+  <g id="wakes"></g>
+  <ellipse class="rip" rx="0" ry="0" fill="none" stroke="#fff6c8" stroke-width="5" opacity="0"/><ellipse class="rip" rx="0" ry="0" fill="none" stroke="#fff6c8" stroke-width="5" opacity="0"/><ellipse class="rip" rx="0" ry="0" fill="none" stroke="#fff6c8" stroke-width="5" opacity="0"/>
+  <use id="boatRefl" href="#boatArt" opacity=".2"/>
+  <ellipse id="boatShadow" rx="0" ry="0" fill="#1f5f78" opacity=".25"/>
+  <use id="boat" href="#boatArt"/>
+  <g id="bank"></g>
+  <circle id="aura" r="60" fill="url(#auraIn)" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" opacity=".9"/>
+  <g id="sips"></g>
+  <g id="floater"><g id="kid">
+        <!-- crossed legs -->
+        <g stroke="#7d8590" stroke-width="4">
+          <path d="M98,372 C110,350 170,352 250,382 C262,388 258,408 244,410 C180,404 120,402 104,396 C92,392 90,380 98,372 Z" fill="#c4c9d0"/>
+          <path d="M302,372 C290,350 230,352 150,382 C138,388 142,408 156,410 C220,404 280,402 296,396 C308,392 310,380 302,372 Z" fill="#b5bbc3"/>
+        </g>
+        <!-- clogs -->
+        <g stroke="#8fa89a" stroke-width="4">
+          <ellipse cx="258" cy="406" rx="28" ry="17" fill="#dfeee4"/>
+          <ellipse cx="142" cy="406" rx="28" ry="17" fill="#dfeee4"/>
+        </g>
+        <g fill="#8fa89a"><circle cx="250" cy="402" r="3"/><circle cx="262" cy="400" r="3"/><circle cx="272" cy="406" r="3"/>
+          <circle cx="150" cy="402" r="3"/><circle cx="138" cy="400" r="3"/><circle cx="128" cy="406" r="3"/></g>
+        <!-- little fun charms on the clogs -->
+        <circle cx="244" cy="410" r="6" fill="#ffd23f" stroke="#c99a00" stroke-width="2"/>
+        <path d="M156,404 l3,6 6,1 -4.5,4 1,6 -5.5,-3 -5.5,3 1,-6 -4.5,-4 6,-1 z" fill="#4f8cff"/>
+        <g id="upper">
+          <!-- body / shirt -->
+          <path id="shirt" d="M200,222 C250,222 272,246 276,290 C280,330 276,362 268,376 L132,376 C124,362 120,330 124,290 C128,246 150,222 200,222 Z" fill="url(#shirtGrad)" stroke="#16204a" stroke-width="5"/>
+          <path d="M178,226 Q200,240 222,226" stroke="#16204a" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <!-- little green lizard on the shirt -->
+          <g transform="translate(200,306)">
+            <path d="M-30,4 C-22,-14 14,-16 26,-4 C32,2 40,0 44,-6 C42,6 32,12 22,8 C8,14 -18,16 -30,4 Z" fill="#6ee07a" stroke="#2f9e44" stroke-width="3"/>
+            <path d="M-12,8 l-6,10 M8,10 l6,10 M-6,-10 l-8,-8 M12,-10 l8,-8" stroke="#2f9e44" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="-22" cy="-2" r="3" fill="#16204a"/>
+          </g>
+          <!-- arms -->
+          <g id="armL" class="arm">
+            <path d="M150,248 C128,270 124,306 138,336" stroke="#26346b" stroke-width="30" fill="none" stroke-linecap="round"/>
+            <circle cx="140" cy="344" r="15" fill="url(#skin)" stroke="#a86b42" stroke-width="3"/>
+          </g>
+          <g id="armR" class="arm">
+            <path d="M250,248 C272,270 276,306 262,336" stroke="#26346b" stroke-width="30" fill="none" stroke-linecap="round"/>
+            <circle cx="260" cy="344" r="15" fill="url(#skin)" stroke="#a86b42" stroke-width="3"/>
+          </g>
+
+          <g id="head">
+            <!-- ears -->
+            <ellipse cx="124" cy="160" rx="16" ry="20" fill="url(#skin)" stroke="#a86b42" stroke-width="4"/>
+            <ellipse cx="276" cy="160" rx="16" ry="20" fill="url(#skin)" stroke="#a86b42" stroke-width="4"/>
+            <!-- face -->
+            <path d="M200,72 C256,72 284,110 284,156 C284,206 248,232 200,232 C152,232 116,206 116,156 C116,110 144,72 200,72 Z" fill="url(#skin)" stroke="#a86b42" stroke-width="5"/>
+            <!-- big messy hair -->
+            <g id="hair">
+              <path d="M112,150 C104,112 116,78 140,66 C138,50 150,38 168,44 C172,26 196,20 210,34 C222,18 248,24 250,42 C268,36 286,52 280,70 C298,82 300,112 290,146
+                       C282,124 274,112 264,104 C262,116 252,120 246,110 C238,122 222,120 218,104 C206,122 184,118 180,104
+                       C170,118 154,114 152,102 C140,110 126,126 112,150 Z" fill="#1b1512" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <!-- swoopy fringe -->
+              <path d="M180,104 C186,124 200,130 214,126 C204,120 200,112 202,100 Z" fill="#1b1512"/>
+              <path d="M150,60 C160,52 174,54 180,62 M226,44 C236,38 250,44 252,52" stroke="#5a4a43" stroke-width="5" fill="none" stroke-linecap="round"/>
+              <path d="M196,40 C206,34 218,36 222,44" stroke="#6b5a52" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+              <path d="M206,30 L214,10 L220,32 M240,30 L256,14 L252,40" fill="#1b1512" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+            </g>
+            <!-- eyebrows -->
+            <path id="browL" d="M152,132 Q168,124 182,132" stroke="#1b1512" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path id="browR" d="M218,132 Q232,124 248,132" stroke="#1b1512" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <!-- eyes open -->
+            <g class="face on" id="eyesOpen">
+              <g class="blink">
+                <ellipse cx="168" cy="158" rx="18" ry="20" fill="#fff" stroke="#a86b42" stroke-width="3"/>
+                <circle cx="170" cy="160" r="12" fill="#5a3518"/><circle cx="170" cy="160" r="6" fill="#111"/><circle cx="175" cy="154" r="4" fill="#fff"/>
+              </g>
+              <g class="blink">
+                <ellipse cx="232" cy="158" rx="18" ry="20" fill="#fff" stroke="#a86b42" stroke-width="3"/>
+                <circle cx="234" cy="160" r="12" fill="#5a3518"/><circle cx="234" cy="160" r="6" fill="#111"/><circle cx="239" cy="154" r="4" fill="#fff"/>
+              </g>
+            </g>
+            <!-- eyes calmly closed (breathing in) -->
+            <g class="face" id="eyesCalm" stroke="#3a2210" stroke-width="5" fill="none" stroke-linecap="round">
+              <path d="M152,160 Q168,170 184,160"/><path d="M216,160 Q232,170 248,160"/>
+            </g>
+            <!-- happy eyes (done) -->
+            <g class="face" id="eyesHappy" stroke="#3a2210" stroke-width="6" fill="none" stroke-linecap="round">
+              <path d="M152,164 Q168,146 184,164"/><path d="M216,164 Q232,146 248,164"/>
+            </g>
+            <!-- nose + cheeks -->
+            <path d="M194,182 Q200,190 206,182" stroke="#a86b42" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <circle id="cheekL" cx="146" cy="194" r="15" fill="#ff7f9a" opacity=".55"/>
+            <circle id="cheekR" cx="254" cy="194" r="15" fill="#ff7f9a" opacity=".55"/>
+            <!-- mouths -->
+            <path class="face on" id="mouthSmile" d="M178,204 Q200,222 222,204" stroke="#7a3320" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path class="face" id="mouthClosed" d="M188,208 Q200,214 212,208" stroke="#7a3320" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="face" id="mouthBlow"><ellipse cx="206" cy="208" rx="9" ry="10" fill="#7a1f1f" stroke="#7a3320" stroke-width="4"/></g>
+            <g class="face" id="mouthGrin">
+              <path d="M170,198 Q200,236 230,198 Z" fill="#7a1f1f" stroke="#7a3320" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M176,201 Q200,206 224,201 L222,206 Q200,210 178,206 Z" fill="#fff"/>
+              <ellipse cx="200" cy="219" rx="12" ry="5" fill="#ff6f91"/>
+            </g>
+          </g>
+        </g>
+  </g></g>
+  <g id="breeze" opacity="0">
+    <path id="breeze0" fill="none" stroke="#fff" stroke-linecap="round" opacity=".25"/>
+    <path id="breeze1" fill="none" stroke="#fff" stroke-linecap="round" stroke-dasharray="22 26"/>
+    <path id="breeze2" fill="none" stroke="#e6f7ff" stroke-linecap="round" stroke-dasharray="10 30" opacity=".8"/>
+    <g id="curls"></g>
+  </g>
+</svg>
+
+<div class="ui" id="app">
+  <div class="topbar">
+    <a class="iconbtn" id="homeBtn" href="../" aria-label="Back to all timers">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24 L24 9 L40 24"/><path d="M13 21 V39 H35 V21"/></svg>
+    </a>
+    <button class="iconbtn" id="muteBtn" aria-label="Sound on or off">
+      <svg viewBox="0 0 48 48" id="soundOn"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 16c4 4 4 12 0 16M36 11c7 7 7 19 0 26" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 48 48" id="soundOff" style="display:none"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 18l12 12M43 18L31 30" stroke="#ff4d4d" stroke-width="5" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="bottom">
+    <div class="meter" id="meter" aria-hidden="true"></div>
+    <button class="bigbtn play" id="mainBtn" aria-label="Start">
+      <svg viewBox="0 0 48 48" id="icoPlay"><path d="M15 8 L40 24 L15 40 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 48 48" id="icoPause" style="display:none"><rect x="10" y="8" width="10" height="32" rx="3" fill="#fff"/><rect x="28" y="8" width="10" height="32" rx="3" fill="#fff"/></svg>
+      <svg viewBox="0 0 48 48" id="icoAgain" style="display:none" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg>
+    </button>
+  </div>
+</div>
+<script>
+(() => {
+  // ---------- settings ----------
+  const params = new URLSearchParams(location.search);
+  const BREATHS = Math.min(10, Math.max(1, Number(params.get('breaths')) || 5));
+  const SPEED = Math.max(0.25, Number(params.get('speed')) || 1); // ?speed=4 for quick testing
+  // one breath: breathe in, little hold, breathe out (the breeze), then the boat glides to a stop. Milliseconds.
+  const IN = 4000 / SPEED, HOLD = 1200 / SPEED, OUT = 5000 / SPEED, GLIDE = 2200 / SPEED;
+  const BREATH = IN + HOLD + OUT + GLIDE;
+  const TOTAL = BREATH * BREATHS;
+  // soft water-lily colours
+  const COLORS = ['#ff8fb8', '#ffb27a', '#b79cff', '#5fd3c0', '#ffd56b', '#ff9a9a', '#8fc8ff', '#f7a8ff', '#9be07f', '#ffc46b'];
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const el = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = f => 0.5 - Math.cos(Math.PI * clamp(f, 0, 1)) / 2;
+  const starSvg = c => `<svg viewBox="-24 -24 48 48"><use href="#starPath" fill="${c}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>`;
+
+  // ---------- calm meter ----------
+  const meter = $('meter'), segs = [];
+  for (let i = 0; i < BREATHS; i++) {
+    const s = document.createElement('div');
+    s.className = 'seg';
+    s.style.setProperty('--c', COLORS[i % COLORS.length]);
+    s.innerHTML = `<div class="fill"></div><div class="star">${starSvg(COLORS[i % COLORS.length])}</div>`;
+    meter.appendChild(s);
+    segs.push({ el: s, fill: s.firstChild });
+  }
+
+  // ---------- the lake ----------
+  // stops[0] is where the boat starts, by Buddy's grassy bank. stops[1..BREATHS-1] are lily pads,
+  // and the last stop is the dock of a little island with a lighthouse, far away by the horizon.
+  let W = 0, H = 0, S = 1, G = 1, K = 0.3, stops = [], hY = 0, kidX = 0, kidY = 0, isl = { x: 0, y: 0, s: 1 }, lamp = { x: 0, y: 0 };
+  const BASE = 420; // bottom of Buddy's crossed legs, in his own units
+  // the boat gets smaller the further away it is (closer to the horizon)
+  const depthAt = y => clamp((stops[0].y - y) / Math.max(1, stops[0].y - stops[BREATHS].y), 0, 1);
+  const boatScale = y => 0.66 * G * (1 - 0.5 * depthAt(y));
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    $('world').setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const wide = W > H * 1.15, short = wide && H < 600;
+    S = clamp(Math.min(W, H) / 420, 0.7, 1.9);
+    G = Math.min(S, 1.35);
+    K = (short ? 0.3 : 0.36) * G;
+    const top = document.querySelector('.topbar').getBoundingClientRect();
+    const met = meter.getBoundingClientRect();
+    const btn = $('mainBtn').getBoundingClientRect();
+
+    // horizon, Buddy on his bank, and the island
+    hY = short ? H * 0.36 : wide ? Math.max(top.bottom + 30, H * 0.38) : top.bottom + (met.top - top.bottom) * 0.3;
+    kidX = 20 + 200 * K;
+    kidY = met.top - (short ? 4 : 10);
+    isl.s = 0.72 * G;
+    isl.x = short ? Math.min(btn.left - 40 * G, W * 0.72) : wide ? W * 0.78 : W * 0.7;
+    isl.y = hY + 10 * isl.s;
+    lamp = { x: isl.x + 5 * isl.s, y: isl.y - 119 * isl.s };
+
+    // the boat's stops, zig-zagging gently away from the bank toward the island
+    const start = { x: kidX + 150 * K + 90 * 0.66 * G, y: kidY - 30 * G };
+    const end = { x: isl.x - 100 * isl.s, y: isl.y + 10 * isl.s };
+    stops = [start];
+    for (let i = 1; i < BREATHS; i++) {
+      const t = i / BREATHS;
+      const ty = 1 - Math.pow(1 - t, 1.35);
+      const zig = (i % 2 ? 1 : -1) * (wide ? H * 0.07 : W * 0.13) * (1 - t * 0.5);
+      let x = start.x + (end.x - start.x) * t + (wide ? 0 : zig);
+      let y = start.y + (end.y - start.y) * ty + (wide ? zig : 0);
+      stops.push({ x, y });
+    }
+    stops.push(end);
+    // keep every stop on screen, with room for its lily pad on the right
+    for (let i = 1; i < BREATHS; i++) {
+      const sc = boatScale(stops[i].y);
+      stops[i].x = clamp(stops[i].x, 90 * sc + 10, (short ? btn.left - 10 : W - 10) - 185 * sc);
+      stops[i].y = clamp(stops[i].y, hY + 40 * sc, start.y);
+    }
+
+    // ---- background: sunset sky, soft clouds, low sun, hills, glassy water ----
+    seed = 7;
+    const sunX = wide ? W * 0.32 : W * 0.3, sunR = 40 * G;
+    const cloud = (x, y, s, o) => `<g class="cloud" style="animation-delay:-${(rnd() * 30).toFixed(0)}s" opacity="${o}" transform="translate(${x.toFixed(0)},${y.toFixed(0)}) scale(${s.toFixed(2)})">
+        <path d="M-60,10 C-62,-8 -40,-16 -28,-8 C-22,-30 14,-32 22,-12 C36,-22 60,-12 58,10 Z" fill="#fff"/></g>`;
+    const shims = [];
+    for (let i = 0; i < Math.round(W * (H - hY) / 8000); i++) {
+      const y = hY + 8 + Math.pow(rnd(), 1.6) * (H - hY);
+      const d = (y - hY) / Math.max(1, H - hY);
+      const len = (10 + rnd() * 30) * (0.4 + d * 1.2);
+      shims.push(`<line class="shim" style="animation-delay:-${(rnd() * 7).toFixed(1)}s" x1="${(rnd() * W).toFixed(0)}" y1="${y.toFixed(0)}" x2="0" y2="0" data-len="${len.toFixed(0)}" stroke="#fff" stroke-width="${(1.5 + d * 3).toFixed(1)}" stroke-linecap="round"/>`);
+    }
+    const sunPath = [];
+    for (let i = 0; i < 9; i++) {
+      const y = hY + 6 + i * (10 + i * 3) * G, w = (sunR * 1.4) * (0.6 + i * 0.12) * (i % 2 ? 0.7 : 1);
+      sunPath.push(`<line class="shim" style="animation-delay:-${(i * 0.8).toFixed(1)}s" x1="${(sunX - w / 2).toFixed(0)}" y1="${y.toFixed(0)}" x2="${(sunX + w / 2).toFixed(0)}" y2="${y.toFixed(0)}" stroke="#fff3c6" stroke-width="${(3 + i * 0.6) * G}" stroke-linecap="round" opacity=".7"/>`);
+    }
+    $('bg').innerHTML = `
+      <rect width="${W}" height="${hY + 2}" fill="url(#skyGrad)"/>
+      <circle cx="${sunX}" cy="${hY - 6 * G}" r="${sunR * 4.5}" fill="url(#sunGlow)"/>
+      ${cloud(W * 0.15, hY * 0.42, 0.9 * G, 0.55)}${cloud(W * 0.62, hY * 0.3, 1.2 * G, 0.5)}${cloud(W * 0.88, hY * 0.62, 0.7 * G, 0.45)}
+      <circle cx="${sunX}" cy="${hY - 6 * G}" r="${sunR}" fill="#fff1c4"/>
+      <path d="M0,${hY} C${W * 0.12},${hY - 34 * G} ${W * 0.28},${hY - 40 * G} ${W * 0.45},${hY - 12 * G} C${W * 0.6},${hY - 44 * G} ${W * 0.85},${hY - 30 * G} ${W},${hY - 16 * G} L${W},${hY + 2} L0,${hY + 2} Z" fill="#a88fcf" opacity=".75"/>
+      <path d="M0,${hY} C${W * 0.2},${hY - 14 * G} ${W * 0.35},${hY - 10 * G} ${W * 0.55},${hY - 4 * G} C${W * 0.7},${hY - 16 * G} ${W * 0.9},${hY - 8 * G} ${W},${hY - 6 * G} L${W},${hY + 2} L0,${hY + 2} Z" fill="#8f7cc0" opacity=".7"/>
+      <rect y="${hY}" width="${W}" height="${H - hY}" fill="url(#waterGrad)"/>
+      ${sunPath.join('')}
+      ${shims.join('')}`;
+    // finish the little shimmer lines (x2 depends on x1)
+    $('bg').querySelectorAll('line[data-len]').forEach(l => {
+      const x = +l.getAttribute('x1'), len = +l.dataset.len;
+      l.setAttribute('x2', x + len); l.setAttribute('y2', l.getAttribute('y1'));
+      l.setAttribute('opacity', '.35');
+    });
+
+    // ---- the island with its lighthouse and dock ----
+    $('island').innerHTML = `
+      <circle id="glow" cx="${lamp.x}" cy="${lamp.y}" r="0" fill="url(#goldGlow)" opacity="0"/>
+      <g transform="translate(${isl.x.toFixed(1)},${isl.y.toFixed(1)}) scale(${isl.s.toFixed(3)})">
+        <ellipse cy="8" rx="110" ry="14" fill="#fff" opacity=".18"/>
+        <g fill="#a8743f" stroke="#7a4f27" stroke-width="3"><rect x="-130" y="-6" width="70" height="8" rx="3"/><rect x="-124" y="-6" width="6" height="18"/><rect x="-80" y="-6" width="6" height="18"/></g>
+        <ellipse cx="0" cy="0" rx="84" ry="18" fill="#f4d99b" stroke="#d9b56a" stroke-width="3"/>
+        <path d="M-70,-4 C-56,-36 42,-44 78,-4 Z" fill="#7fd07a" stroke="#4fa35a" stroke-width="3"/>
+        <g transform="translate(48,-30)"><rect x="-4" y="-6" width="8" height="26" fill="#a8743f"/><circle cy="-22" r="24" fill="#6cc46a" stroke="#3f8f52" stroke-width="3"/><circle cx="-8" cy="-30" r="6" fill="#9be07f"/></g>
+        <path d="M-13,-24 L-9,-110 L19,-110 L23,-24 Z" fill="#fffdf4" stroke="#c9b9a8" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M-12,-46 L22,-46 L21,-62 L-11,-62 Z M-10,-80 L20,-80 L19.5,-94 L-9.5,-94 Z" fill="#ff8a80"/>
+        <rect x="-8" y="-130" width="26" height="20" rx="3" fill="#7a6aa8"/>
+        <rect id="lamp" x="-4" y="-127" width="18" height="14" rx="2" fill="#d9c9a0"/>
+        <path d="M-12,-130 L5,-148 L22,-130 Z" fill="#ff8a80" stroke="#c9554d" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="2" y="-44" width="6" height="14" rx="3" fill="#7a6aa8"/>
+      </g>`;
+
+    // ---- Buddy's grassy bank, with a few reeds ----
+    const bx = kidX - 30 * K, rx = 340 * K + 30, ry = 150 * K + 20;
+    const reeds = [0, 1, 2].map(i => {
+      const x = kidX + (190 + i * 26) * K, y = kidY + 6 * K + i * 6 * K, h = (110 - i * 18) * K;
+      return `<g class="reed" style="animation-delay:-${i * 1.4}s"><path d="M${x},${y} Q${x - 4 * K},${y - h * 0.6} ${x + 2 * K},${y - h}" stroke="#4f9a4a" stroke-width="${5 * K}" fill="none" stroke-linecap="round"/>
+        <rect x="${x - 5 * K}" y="${y - h - 4 * K}" width="${12 * K}" height="${34 * K}" rx="${6 * K}" fill="#a8743f"/></g>`;
+    }).join('');
+    $('bank').innerHTML = `
+      <ellipse cx="${bx}" cy="${kidY + ry - 14 * K}" rx="${rx + 10}" ry="${ry + 6}" fill="#fff" opacity=".22"/>
+      <ellipse cx="${bx}" cy="${kidY + ry - 14 * K}" rx="${rx}" ry="${ry}" fill="url(#bankGrad)" stroke="#3f8f52" stroke-width="3"/>
+      ${reeds}
+      <g transform="translate(${kidX - 150 * K},${kidY - 2 * K}) scale(${K})">
+        <path d="M0,0 L0,-40" stroke="#4f9a4a" stroke-width="6"/>
+        ${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-58" rx="9" ry="16" fill="#fff" transform="rotate(${a},0,-46)"/>`).join('')}
+        <circle cy="-46" r="8" fill="#ffd56b"/>
+      </g>`;
+
+    drawPads();
+  }
+
+  // ---------- lily pads ----------
+  let lit = 0;
+  const padSpot = i => { const s = stops[i], sc = boatScale(s.y); return { x: s.x + 125 * sc, y: s.y + 4 * sc, sc: sc * 1.5 }; };
+  function drawPads() {
+    let html = '';
+    for (let i = BREATHS - 1; i >= 1; i--) {
+      const p = padSpot(i), c = COLORS[(i - 1) % COLORS.length];
+      const petals = [-60, -30, 0, 30, 60].map(a => `<ellipse cx="0" cy="-22" rx="8" ry="18" fill="${c}" stroke="#fff" stroke-width="2" transform="rotate(${a},0,-6)"/>`).join('');
+      html += `<g class="pad" data-i="${i}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${p.sc.toFixed(3)})">
+        <ellipse class="halo" cy="-10" rx="80" ry="44" fill="url(#goldGlow)"/>
+        <ellipse class="ring" rx="48" ry="18" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/>
+        <path d="M0,0 L32,-5 A36,14 0 1 1 28,7 Z" fill="#6cc47a" stroke="#3f8f52" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M0,0 L-24,-6 M0,0 L-20,8 M0,0 L10,11" stroke="#4fa35a" stroke-width="2.5" stroke-linecap="round"/>
+        <path class="bud" d="M0,-36 C10,-24 10,-8 0,-4 C-10,-8 -10,-24 0,-36 Z" fill="${c}" stroke="#fff" stroke-width="2.5"/>
+        <g class="bloom">${petals}<circle cy="-10" r="7" fill="#ffd56b" stroke="#e0a930" stroke-width="2"/></g>
+      </g>`;
+    }
+    $('pads').innerHTML = html;
+    updatePads();
+  }
+  function updatePads(next) {
+    document.querySelectorAll('.pad').forEach(g => {
+      const i = +g.dataset.i;
+      g.classList.toggle('lit', i <= lit);
+      g.classList.toggle('next', next !== undefined && i === next);
+    });
+  }
+
+  function flyStar(i) {
+    const from = i < BREATHS - 1 ? padSpot(i + 1) : { x: lamp.x, y: lamp.y };
+    const seg = segs[i].el.getBoundingClientRect();
+    const d = document.createElement('div');
+    d.className = 'flystar';
+    d.innerHTML = starSvg(COLORS[i % COLORS.length]);
+    document.body.appendChild(d);
+    const tx = seg.left + seg.width / 2, ty = seg.top + seg.height / 2;
+    const midX = (from.x + tx) / 2, midY = Math.min(from.y, ty) - 60;
+    const done = () => { d.remove(); segs[i].el.classList.add('got'); };
+    if (d.animate) {
+      const a = d.animate([
+        { transform: `translate(${from.x}px,${from.y}px) scale(1.2) rotate(0deg)` },
+        { transform: `translate(${midX}px,${midY}px) scale(1.4) rotate(120deg)`, offset: 0.45 },
+        { transform: `translate(${tx}px,${ty}px) scale(.9) rotate(240deg)` },
+      ], { duration: Math.max(600, 1400 / SPEED), easing: 'ease-in-out', fill: 'forwards' });
+      a.onfinish = done;
+    } else done();
+  }
+
+  // ---------- sound (all generated in code, no files) ----------
+  // Every sound is drawn into a little WAV file at load time and played with plain <audio> players.
+  // Plain audio players are more dependable on iPhone/iPad than the Web Audio API (which the
+  // ring/silent switch can silence) and they also work inside app previews that block Web Audio.
+  let muted = false;
+  try { muted = localStorage.getItem('timers-muted') === '1'; } catch (e) {}
+  const VOL = 0.8, RATE = 22050;
+  function makeBuf(secs) { return new Float32Array(Math.ceil(secs * RATE)); }
+  function addTone(buf, freq, start, dur, type = 'sine', vol = 0.25, slideTo) {
+    const s0 = Math.floor(start * RATE), n = Math.floor(dur * RATE);
+    let ph = 0;
+    for (let i = 0; i < n && s0 + i < buf.length; i++) {
+      const k = i / n, t = i / RATE;
+      const f = slideTo ? freq * Math.pow(slideTo / freq, k) : freq;
+      ph += f / RATE;
+      const x = ph % 1;
+      let w = type === 'square' ? (x < 0.5 ? 0.6 : -0.6) : type === 'triangle' ? 4 * Math.abs(x - 0.5) - 1 : Math.sin(2 * Math.PI * x);
+      const env = Math.min(1, t / 0.015) * Math.pow(0.0005, k); // quick fade in, smooth fade out
+      buf[s0 + i] += w * vol * env;
+    }
+  }
+  // soft breath: noise through a sweeping band filter, plus a calm hum.
+  // The breath out is lower and rounder, like a gentle rocket.
+  function addWhoosh(buf, up, secs) {
+    const n = Math.floor(secs * RATE);
+    let b1 = 0, b2 = 0, a1 = 0, a2 = 0, ph = 0;
+    for (let i = 0; i < n && i < buf.length; i++) {
+      const k = i / n;
+      const fc = up ? 300 * Math.pow(1300 / 300, k) : 700 * Math.pow(160 / 700, k);
+      const w0 = 2 * Math.PI * fc / RATE, alpha = Math.sin(w0) / (2 * 1.2), cs = Math.cos(w0), a0 = 1 + alpha;
+      const x = Math.random() * 2 - 1;
+      const y = ((alpha) * x - alpha * b2 + 2 * cs * a1 - (1 - alpha) * a2) / a0;
+      b2 = b1; b1 = x; a2 = a1; a1 = y;
+      const env = up ? (k < 0.3 ? k / 0.3 : Math.pow(1 - (k - 0.3) / 0.7, 1.5)) : (k < 0.12 ? k / 0.12 : Math.pow(1 - (k - 0.12) / 0.88, 1.3));
+      const hf = up ? 220 * Math.pow(1.5, k) : 165 * Math.pow(1 / 1.3, k);
+      ph += hf / RATE;
+      buf[i] += (y * (up ? 0.55 : 0.75) + Math.sin(2 * Math.PI * ph) * 0.12) * env;
+    }
+  }
+  function toWavUrl(buf) {
+    const n = buf.length, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] * VOL)) * 32767, true);
+    return URL.createObjectURL(new Blob([ab], { type: 'audio/wav' }));
+  }
+  const PENTA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+  const SND = {};
+  (function buildSounds() {
+    let b = makeBuf(0.4); addTone(b, 660, 0.02, 0.14, 'sine', 0.4); addTone(b, 990, 0.15, 0.22, 'sine', 0.4); SND.beep = toWavUrl(b);
+    b = makeBuf(0.4); addTone(b, 330, 0, 0.35, 'triangle', 0.3, 660); SND.start = toWavUrl(b);
+    b = makeBuf(IN / 1000); addWhoosh(b, true, IN / 1000); SND.in = toWavUrl(b);
+    b = makeBuf(OUT / 1000); addWhoosh(b, false, OUT / 1000); SND.out = toWavUrl(b);
+    SND.chime = PENTA.map(f => { const c = makeBuf(1); addTone(c, f, 0, 0.95, 'sine', 0.35); addTone(c, f * 2, 0.05, 0.6, 'sine', 0.1); addTone(c, f * 1.5, 0.16, 0.7, 'triangle', 0.1); return toWavUrl(c); });
+    // a soft singing-bowl "all done" bell: low hum with gentle overtones that fade slowly
+    b = makeBuf(5);
+    addTone(b, 262, 0.05, 4.8, 'sine', 0.32); addTone(b, 263.5, 0.05, 4.8, 'sine', 0.16);
+    addTone(b, 524, 0.05, 3.6, 'sine', 0.1); addTone(b, 785, 0.05, 2.6, 'sine', 0.05);
+    addTone(b, 392, 1.6, 3.2, 'sine', 0.18); addTone(b, 523, 3.0, 1.9, 'sine', 0.12);
+    SND.bell = toWavUrl(b);
+  })();
+  // A tiny silent clip used to "unlock" each player during a tap (iPhone only lets a player
+  // start on its own after it has been played once from a tap).
+  const SILENT = toWavUrl(makeBuf(0.05));
+  const players = Array.from({ length: 4 }, () => { const a = new Audio(); a.setAttribute('playsinline', ''); a.preload = 'auto'; a.unlocked = false; return a; });
+  let nextPlayer = 0;
+  // Called on every tap: unlock any player not yet unlocked, and make sure iOS plays through the silent switch.
+  function ensureAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    players.forEach(a => {
+      if (a.unlocked || !a.paused) return;
+      try { a.src = SILENT; const pr = a.play(); if (pr) pr.then(() => { a.unlocked = true; }).catch(() => {}); else a.unlocked = true; } catch (e) {}
+    });
+  }
+  // touchend / pointerup / click are the taps iPhone counts as "the user asked for sound"
+  ['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => { if (!muted) ensureAudio(); }, true));
+  function play(url) {
+    if (muted || !url) return;
+    let a = players.find(p => p.paused || p.ended);
+    if (!a) { a = players[nextPlayer]; nextPlayer = (nextPlayer + 1) % players.length; }
+    try { a.src = url; a.currentTime = 0; const pr = a.play(); if (pr) pr.catch(() => {}); } catch (e) {}
+  }
+  function stopLive() { players.forEach(a => { try { a.pause(); } catch (e) {} }); }
+  const sfx = {
+    beep() { play(SND.beep); },
+    start() { play(SND.start); },
+    breathIn() { play(SND.in); },
+    breathOut() { play(SND.out); },
+    chime(i) { play(SND.chime[i % SND.chime.length]); },
+    bell() { play(SND.bell); },
+  };
+
+  function renderMute() {
+    $('soundOn').style.display = muted ? 'none' : '';
+    $('soundOff').style.display = muted ? '' : 'none';
+    $('muteBtn').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+  $('muteBtn').addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('timers-muted', muted ? '1' : '0'); } catch (e) {}
+    if (!muted) { ensureAudio(); sfx.beep(); } // a little test beep so you know sound works
+    else stopLive();
+    renderMute();
+  });
+  renderMute();
+
+  // ---------- keep the screen awake ----------
+  let wakeLock = null;
+  async function lockScreen() {
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+  }
+  function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+
+  // ---------- Buddy ----------
+  const floater = $('floater'), aura = $('aura'), upper = $('upper'), head = $('head'), hair = $('hair');
+  const armL = $('armL'), armR = $('armR');
+  let faceKey = '';
+  function face(eyes, mouth) {
+    if (faceKey === eyes + mouth) return; faceKey = eyes + mouth;
+    ['eyesOpen', 'eyesCalm', 'eyesHappy'].forEach(id => $(id).classList.toggle('on', id === eyes));
+    ['mouthSmile', 'mouthClosed', 'mouthBlow', 'mouthGrin'].forEach(id => $(id).classList.toggle('on', id === mouth));
+  }
+  const kidPoint = (px, py, bob) => ({ x: kidX + (px - 200) * K, y: kidY + bob + (py - BASE) * K });
+  let mouthPt = { x: 0, y: 0 }, kidMid = { x: 0, y: 0, r: 0 };
+  // p = how full of air (0..1); toward = which side the boat is on (-1 left, 1 right)
+  function drawKid(bob, p, phase, toward) {
+    floater.setAttribute('transform', `translate(${kidX.toFixed(1)},${(kidY + bob).toFixed(1)}) scale(${K.toFixed(4)}) translate(-200,-${BASE})`);
+    upper.setAttribute('transform', `translate(200,376) scale(${(1 + 0.07 * p).toFixed(3)},${(1 + 0.05 * p).toFixed(3)}) translate(-200,-376)`);
+    head.setAttribute('transform', `translate(0,${(-6 * p).toFixed(1)})`);
+    hair.setAttribute('transform', `translate(0,${(-5 * p).toFixed(1)})`);
+    const a = -24 + 4 * p;
+    armL.setAttribute('transform', `rotate(${a.toFixed(1)},150,248)`);
+    armR.setAttribute('transform', `rotate(${(-a).toFixed(1)},250,248)`);
+    const blowing = phase === 'out';
+    $('cheekL').setAttribute('r', blowing ? 19 : 15);
+    $('cheekR').setAttribute('r', blowing ? 19 : 15);
+    $('mouthBlow').setAttribute('transform', `translate(${(toward * 10 - 6).toFixed(1)},0)`);
+    mouthPt = kidPoint(206 + toward * 10, 208, bob);
+    const mid = kidPoint(200, 230, bob), r = (175 + 110 * p) * K;
+    kidMid = { x: mid.x, y: mid.y, r };
+    const breathing = phase === 'in' || phase === 'hold' || phase === 'out';
+    aura.setAttribute('cx', mid.x.toFixed(1)); aura.setAttribute('cy', mid.y.toFixed(1)); aura.setAttribute('r', r.toFixed(1));
+    aura.setAttribute('fill', phase === 'out' ? 'url(#auraOut)' : 'url(#auraIn)');
+    aura.setAttribute('stroke', phase === 'out' ? '#cdeeff' : '#ffffff');
+    aura.setAttribute('opacity', breathing ? '0.9' : '0.3');
+    aura.setAttribute('stroke-dashoffset', (performance.now() / 60).toFixed(0));
+  }
+
+  // ---------- the boat ----------
+  let boatPt = { x: 0, y: 0, sc: 1 }, billow = 0.2;
+  function drawBoat(x, y, now, wind) {
+    const sc = boatScale(y);
+    const rock = Math.sin(now / 1100) * 2.2 + wind * 5; // gentle rocking, leans forward in the breeze
+    const lift = Math.sin(now / 900) * 2 * sc;
+    billow += (0.15 + 0.85 * wind - billow) * 0.08;
+    const b = billow;
+    // the sail fills out as the breeze arrives
+    const cx = 39 + 0.9 * (10 + 40 * b), cy = -92 - 0.44 * (10 + 40 * b);
+    $('sail').setAttribute('d', `M8,-154 Q${cx.toFixed(1)},${cy.toFixed(1)} 70,-30 Q39,${(-26 + 8 * b).toFixed(1)} 8,-30 Z`);
+    $('sailLizard').setAttribute('transform', `translate(${(32 + 12 * b).toFixed(1)},-66) scale(.42)`);
+    const fl = Math.sin(now / (160 - 80 * b)) * (3 + 5 * b);
+    $('flag').setAttribute('d', `M4,-164 Q18,${(-162 + fl).toFixed(1)} 32,${(-156 + fl * 0.6).toFixed(1)} L4,-148 Z`);
+    $('boat').setAttribute('transform', `translate(${x.toFixed(1)},${(y + lift).toFixed(1)}) rotate(${rock.toFixed(2)}) scale(${sc.toFixed(3)})`);
+    $('boatRefl').setAttribute('transform', `translate(${x.toFixed(1)},${(y + 10 * sc - lift).toFixed(1)}) rotate(${(-rock).toFixed(2)}) scale(${sc.toFixed(3)},${(-sc * 0.75).toFixed(3)})`);
+    const sh = $('boatShadow');
+    sh.setAttribute('cx', x.toFixed(1)); sh.setAttribute('cy', (y + 12 * sc).toFixed(1));
+    sh.setAttribute('rx', (82 * sc).toFixed(1)); sh.setAttribute('ry', (10 * sc).toFixed(1));
+    boatPt = { x, y, sc, sail: { x: x + 36 * sc, y: y - 86 * sc } };
+  }
+
+  // ---------- the breeze from Buddy's mouth to the sail ----------
+  const curls = [];
+  let lastCurl = 0, lastWake = 0;
+  function breezeCurve() {
+    const a = { x: mouthPt.x + 8 * G, y: mouthPt.y }, c = boatPt.sail;
+    const dx = c.x - a.x, dy = c.y - a.y, L = Math.hypot(dx, dy) || 1;
+    // bow the path upward a little so it looks like a soft gust of wind
+    const nx = dy / L, ny = -dx / L, side = ny < 0 ? 1 : -1;
+    const m = { x: (a.x + c.x) / 2 + nx * L * 0.22 * side, y: (a.y + c.y) / 2 + ny * L * 0.22 * side };
+    return { a, m, c };
+  }
+  const qAt = (q, u) => ({ x: (1 - u) * (1 - u) * q.a.x + 2 * (1 - u) * u * q.m.x + u * u * q.c.x, y: (1 - u) * (1 - u) * q.a.y + 2 * (1 - u) * u * q.m.y + u * u * q.c.y });
+  function drawBreeze(now, push, running) {
+    const q = breezeCurve();
+    const d1 = `M${q.a.x.toFixed(1)},${q.a.y.toFixed(1)} Q${q.m.x.toFixed(1)},${q.m.y.toFixed(1)} ${q.c.x.toFixed(1)},${q.c.y.toFixed(1)}`;
+    const m2 = { x: q.m.x + 18 * G, y: q.m.y + 26 * G };
+    const d2 = `M${q.a.x.toFixed(1)},${(q.a.y + 4 * G).toFixed(1)} Q${m2.x.toFixed(1)},${m2.y.toFixed(1)} ${q.c.x.toFixed(1)},${(q.c.y + 20 * boatPt.sc).toFixed(1)}`;
+    const b1 = $('breeze1'), b2 = $('breeze2');
+    b1.setAttribute('d', d1); b2.setAttribute('d', d2); $('breeze0').setAttribute('d', d1); $('breeze0').setAttribute('stroke-width', (22 * G).toFixed(1));
+    b1.setAttribute('stroke-width', (6 * G).toFixed(1)); b2.setAttribute('stroke-width', (4 * G).toFixed(1));
+    b1.setAttribute('stroke-dashoffset', (-now / 14).toFixed(0)); b2.setAttribute('stroke-dashoffset', (-now / 10).toFixed(0));
+    $('breeze').setAttribute('opacity', (0.85 * clamp(push * 1.4, 0, 1)).toFixed(2));
+    // little swirls of breath that ride along the breeze
+    if (running && push > 0.1 && now - lastCurl > 260) {
+      lastCurl = now;
+      const g = el('g', {}, $('curls'));
+      el('circle', { r: 9, fill: '#fff', stroke: '#bfe6ff', 'stroke-width': 2.5 }, g);
+      el('path', { d: 'M-4,1 C-4,-4 3,-5 4,0', fill: 'none', stroke: '#9fd4f5', 'stroke-width': 2, 'stroke-linecap': 'round' }, g);
+      curls.push({ g, born: now, wob: Math.random() * 6.28, side: Math.random() < 0.5 ? -1 : 1 });
+    }
+    for (let i = curls.length - 1; i >= 0; i--) {
+      const c = curls[i], u = (now - c.born) / (1500 / Math.sqrt(SPEED));
+      if (u >= 1) { c.g.remove(); curls.splice(i, 1); continue; }
+      const p = qAt(q, u), wob = Math.sin(u * 9 + c.wob) * 10 * G * c.side;
+      const s = G * (0.6 + u * 0.9);
+      c.g.setAttribute('transform', `translate(${p.x.toFixed(1)},${(p.y + wob).toFixed(1)}) rotate(${(u * 120 * c.side).toFixed(0)}) scale(${s.toFixed(2)})`);
+      c.g.setAttribute('opacity', (Math.sin(Math.PI * u) * 0.95).toFixed(2));
+    }
+  }
+  function clearBreeze() { curls.forEach(c => c.g.remove()); curls.length = 0; $('breeze').setAttribute('opacity', 0); }
+  // soft ripples behind the boat as it moves
+  function wake(now, speed) {
+    if (speed < 0.15 || now - lastWake < 380) return; lastWake = now;
+    const sc = boatPt.sc;
+    const w = el('g', { transform: `translate(${(boatPt.x - 70 * sc).toFixed(1)},${(boatPt.y + 8 * sc).toFixed(1)})` }, $('wakes'));
+    el('ellipse', { class: 'wake', rx: (30 * sc).toFixed(1), ry: (8 * sc).toFixed(1), fill: 'none', stroke: '#fff', 'stroke-width': (3 * sc + 1).toFixed(1) }, w);
+    setTimeout(() => w.remove(), 2700);
+  }
+  let lastSip = 0;
+  function sip(now) { // little sparkles drawn in toward Buddy while he breathes in
+    if (now - lastSip < 170) return; lastSip = now;
+    const ang = Math.random() * Math.PI * 2, d = kidMid.r * (1.6 + Math.random() * 0.5);
+    const sx = kidMid.x + Math.cos(ang) * d, sy = kidMid.y + Math.sin(ang) * d;
+    const sc = G * 0.35;
+    const wrap = el('g', { transform: `translate(${sx.toFixed(1)},${sy.toFixed(1)}) scale(${sc.toFixed(2)})` }, $('sips'));
+    const c = el('use', { href: '#starPath', class: 'sip', fill: ['#fff', '#fff1c4', '#a5f3c4', '#9fdcff'][Math.floor(Math.random() * 4)] }, wrap);
+    c.style.setProperty('--dx', `${(-Math.cos(ang) * d * 0.85 / sc).toFixed(0)}px`);
+    c.style.setProperty('--dy', `${(-Math.sin(ang) * d * 0.85 / sc).toFixed(0)}px`);
+    setTimeout(() => wrap.remove(), 1200);
+  }
+
+  // ---------- timer state ----------
+  let state = 'ready';      // ready | running | paused | done
+  let elapsedBefore = 0, runStart = 0, doneAt = 0;
+  let lastPhaseKey = '';
+  const elapsed = () => state === 'running' ? elapsedBefore + (Date.now() - runStart) : elapsedBefore;
+
+  function setState(s) {
+    state = s;
+    document.body.classList.remove('ready', 'running', 'paused', 'done');
+    document.body.classList.add(s);
+    const btn = $('mainBtn');
+    btn.className = 'bigbtn ' + (s === 'running' ? 'pause' : s === 'done' ? 'again' : 'play');
+    $('icoPlay').style.display = (s === 'ready' || s === 'paused') ? '' : 'none';
+    $('icoPause').style.display = s === 'running' ? '' : 'none';
+    $('icoAgain').style.display = s === 'done' ? '' : 'none';
+    btn.setAttribute('aria-label', s === 'running' ? 'Pause' : s === 'done' ? 'Breathe again' : 'Start');
+    $('homeBtn').classList.toggle('hidden', s === 'running');
+  }
+
+  // where we are in breath n: phase, f = how far through the phase, p = how full of air,
+  // s = how far along the trip to the next stop, push = breeze strength, v = boat speed, m = meter fill
+  function where(t) {
+    const n = Math.min(BREATHS - 1, Math.floor(t / BREATH));
+    let x = t - n * BREATH;
+    const m = Math.min(1, x / (IN + HOLD + OUT));
+    if (x < IN) return { n, phase: 'in', f: x / IN, p: ease(x / IN), s: 0, push: 0, v: 0, m };
+    x -= IN;
+    if (x < HOLD) return { n, phase: 'hold', f: x / HOLD, p: 1, s: 0, push: 0, v: 0, m };
+    x -= HOLD;
+    // the boat speeds up gently while the breeze blows, then coasts slowly to a stop
+    const trip = clamp(x / (OUT + GLIDE), 0, 1);
+    const s = trip < 0.6 ? 0.6 * Math.pow(trip / 0.6, 2) : 0.6 + 0.4 * (1 - Math.pow(1 - (trip - 0.6) / 0.4, 2));
+    const v = trip < 0.6 ? trip / 0.6 : 1 - (trip - 0.6) / 0.4;
+    if (x < OUT) {
+      const f = x / OUT;
+      const push = Math.min(1, f / 0.1) * (f > 0.85 ? (1 - f) / 0.15 : 1);
+      return { n, phase: 'out', f, p: 1 - ease(f), s, push, v, m };
+    }
+    x -= OUT;
+    return { n, phase: 'glide', f: Math.min(1, x / GLIDE), p: 0, s, push: 0, v, m: 1 };
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const bob = Math.sin(now / 1400) * 2 * G;
+    const toward = 1;
+    if (state === 'ready') {
+      face('eyesOpen', 'mouthSmile');
+      drawKid(bob, 0, 'ready', toward);
+      drawBoat(stops[0].x, stops[0].y, now, 0);
+      drawBreeze(now, 0, false);
+      return;
+    }
+    if (state === 'done') {
+      // all done: the boat rests by the island, the lighthouse glows and slow rings spread over the water
+      const since = now - doneAt, on = Math.min(1, since / 2500);
+      const E = stops[BREATHS];
+      face('eyesHappy', 'mouthSmile');
+      drawKid(bob, 0.15 + 0.1 * Math.sin(since / 1600), 'done', toward);
+      drawBoat(E.x, E.y, now, 0);
+      drawBreeze(now, 0, false);
+      const glow = $('glow');
+      glow.setAttribute('r', ((150 + Math.sin(since / 1600) * 12) * G).toFixed(1)); glow.setAttribute('opacity', (0.95 * on).toFixed(2));
+      document.querySelectorAll('.rip').forEach((c, i) => {
+        const q = ((since / 5000) + i / 3) % 1, sc = boatPt.sc;
+        c.setAttribute('cx', boatPt.x.toFixed(1)); c.setAttribute('cy', (boatPt.y + 8 * sc).toFixed(1));
+        c.setAttribute('rx', (90 * sc * (1 + q * 3)).toFixed(1)); c.setAttribute('ry', (20 * sc * (1 + q * 3)).toFixed(1));
+        c.setAttribute('stroke-width', (5 * sc + 1).toFixed(1));
+        c.setAttribute('opacity', ((1 - q) * 0.7 * on).toFixed(2));
+      });
+      return;
+    }
+    const t = Math.min(elapsed(), TOTAL);
+    if (state === 'running' && t >= TOTAL) { finish(now); return; }
+    const w = where(t);
+    const A = stops[w.n], B = stops[w.n + 1];
+    drawKid(bob, w.p, w.phase, toward);
+    drawBoat(A.x + (B.x - A.x) * w.s, A.y + (B.y - A.y) * w.s, now, state === 'running' ? w.push : w.push * 0.4);
+    drawBreeze(now, w.push, state === 'running');
+
+    segs.forEach((sg, i) => {
+      const v = i < w.n ? 1 : i === w.n ? w.m : 0;
+      sg.fill.style.width = (v * 100).toFixed(1) + '%';
+      sg.el.classList.toggle('now', i === w.n && w.phase !== 'glide');
+    });
+
+    if (state !== 'running') return;
+    wake(now, w.v);
+    const key = w.n + w.phase;
+    if (key !== lastPhaseKey) {
+      lastPhaseKey = key;
+      if (w.phase === 'in') { face('eyesCalm', 'mouthClosed'); updatePads(w.n + 1); sfx.breathIn(); }
+      if (w.phase === 'hold') face('eyesCalm', 'mouthClosed');
+      if (w.phase === 'out') { face('eyesCalm', 'mouthBlow'); sfx.breathOut(); }
+      if (w.phase === 'glide') face('eyesOpen', 'mouthSmile');
+    }
+    if (w.phase === 'glide' && w.f > 0.6 && lit <= w.n && w.n < BREATHS - 1) { face('eyesHappy', 'mouthSmile'); earnStar(w.n); }
+    if (w.phase === 'in') sip(now);
+  }
+
+  function earnStar(n) {
+    while (lit <= n) {
+      const i = lit++;
+      flyStar(i);
+      if (i === n) sfx.chime(i);
+    }
+    updatePads();
+  }
+
+  function start() {
+    ensureAudio();
+    sfx.start();
+    resetVisuals();
+    elapsedBefore = 0;
+    resume();
+  }
+  function resume() {
+    ensureAudio();
+    runStart = Date.now();
+    lastPhaseKey = '';
+    setState('running');
+    lockScreen();
+  }
+  function pause() {
+    elapsedBefore = elapsed();
+    setState('paused');
+    stopLive();
+    unlockScreen();
+  }
+  function finish(now) {
+    elapsedBefore = TOTAL;
+    earnStar(BREATHS - 1);
+    segs.forEach(s => { s.fill.style.width = '100%'; s.el.classList.remove('now'); });
+    setState('done');
+    stopLive();
+    unlockScreen();
+    doneAt = now;
+    $('lamp').setAttribute('fill', '#fff3a0');
+    sfx.bell();
+  }
+  function resetVisuals() {
+    document.querySelectorAll('.rip').forEach(c => c.setAttribute('opacity', 0));
+    $('glow').setAttribute('opacity', 0);
+    $('lamp').setAttribute('fill', '#d9c9a0');
+    lit = 0;
+    segs.forEach(s => { s.el.classList.remove('got', 'now'); s.fill.style.width = '0%'; });
+    updatePads(1);
+    clearBreeze();
+    face('eyesCalm', 'mouthSmile');
+  }
+
+  $('mainBtn').addEventListener('click', () => {
+    if (state === 'ready' || state === 'done') start();
+    else if (state === 'running') pause();
+    else if (state === 'paused') resume();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state === 'running') lockScreen();
+  });
+
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { layout(); if (state === 'done') $('lamp').setAttribute('fill', '#fff3a0'); }, 120); });
+  setState('ready');
+  layout();
+  updatePads(1);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

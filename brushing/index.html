@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5b2a86">
+<title>Chompy's Tooth Brushing</title>
+<meta name="claude:search" content="A two-minute tooth-brushing timer for young kids. A silly green party-hat dinosaur, cheered on by a cartoon boy brushing along, has googly-eyed sugar bugs on its teeth that kids can tap to tickle; a toothbrush scrubs each corner of the mouth while foam and sparkles fly, spoken cues in English or Spanish say where to brush, and it ends with a dance, confetti and a star on a weekly star chart. Picture-only, with a big start button.">
+<style>
+  :root {
+    --sky1: #5b2a86;
+    --sky2: #ff5fa2;
+    --green: #4cd964;
+    --green-dark: #23a046;
+    --gold: #ffd23f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation;
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  body {
+    background: radial-gradient(circle at 50% 28%, #b56bff 0%, #7a35c9 35%, var(--sky1) 60%, #2c1050 100%);
+    color: #fff;
+  }
+  .blob { position: fixed; border-radius: 50%; opacity: .25; filter: blur(2px); animation: drift 14s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translate(40px, -60px) scale(1.3); } }
+
+  .app {
+    position: relative; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px);
+  }
+  .topbar { width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 84px; position: relative; z-index: 3; }
+  .tr { display: flex; gap: 12px; }
+  .iconbtn {
+    width: 84px; height: 84px; border-radius: 50%; border: 6px solid #fff;
+    background: rgba(255,255,255,.18); display: grid; place-items: center; cursor: pointer;
+    padding: 0; color: #fff; text-decoration: none;
+  }
+  .iconbtn:active { transform: scale(.92); }
+  .iconbtn svg { width: 46px; height: 46px; }
+  .hidden { visibility: hidden; }
+  .running #starsBtn { visibility: hidden; }
+
+  /* ---- the stage: one canvas that paints Chompy (HTML-in-Canvas) plus foam and sparkles ---- */
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .overlay #fx { pointer-events: none; z-index: 2; }
+  #dinoWrap { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hic #dinoWrap { position: static; }
+  #dino { width: 100%; height: 100%; display: block; overflow: visible; cursor: pointer; }
+  .jelly { animation: jelly .9s ease-out; transform-origin: 50% 80%; }
+  @keyframes jelly { 20% { transform: scale(1.1,.9); } 40% { transform: scale(.93,1.07); } 60% { transform: scale(1.05,.96); } 80% { transform: scale(.98,1.02); } }
+
+  /* ---- the kid hero who brushes along ---- */
+  .controls { width: 100%; max-width: 620px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; }
+  .controls .bigbtn { grid-column: 2; }
+  #kid { grid-column: 1; justify-self: center; width: min(30vw, 130px); height: auto; overflow: visible; }
+  #kidBody { transform-box: view-box; transform-origin: 60px 168px; }
+  .ready #kidBody { animation: bop .6s ease-in-out infinite alternate; }
+  .running #kidBody { animation: bop .45s ease-in-out infinite alternate; }
+  .done #kidBody { animation: kidjump .8s ease-in-out infinite; }
+  @keyframes kidjump { 0%,100% { transform: translateY(0) scale(1.05,.95); } 45% { transform: translateY(-26px) scale(.97,1.03) rotate(-4deg); } 55% { transform: translateY(-26px) rotate(4deg); } }
+  .restArm { display: none; }
+  .running #waveArm { display: none; }
+  .running .restArm { display: inline; }
+  #brushArm { transform-box: view-box; }
+  .running #brushArm { animation: kidscrub .18s ease-in-out infinite alternate; }
+  @keyframes kidscrub { from { transform: translate(-3px, 1px); } to { transform: translate(3px, -1px); } }
+  .kidFoam, .mouthBrush { display: none; }
+  .running .kidFoam, .running .mouthBrush { display: inline; }
+  .running .mouthGrin { display: none; }
+  .kidFoam circle { transform-box: fill-box; transform-origin: 50% 50%; animation: pulse .4s ease-in-out infinite; }
+
+  .progress {
+    width: min(92vw, 620px); height: 44px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    margin: 8px 0 14px; position: relative; z-index: 3;
+  }
+  .seg { position: relative; border-radius: 22px; background: rgba(255,255,255,.22); overflow: hidden; border: 4px solid rgba(255,255,255,.7); }
+  .seg .fill { position: absolute; inset: 0; width: 0%; border-radius: 18px; }
+  .seg:nth-child(1) .fill { background-color: #ff6b6b; }
+  .seg:nth-child(2) .fill { background-color: #ffb347; }
+  .seg:nth-child(3) .fill { background-color: #4cd964; }
+  .seg:nth-child(4) .fill { background-color: #4fc3f7; }
+  .seg .star { position: absolute; inset: 0; display: grid; place-items: center; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.8,.5,1); }
+  .seg.done .star { transform: scale(1); }
+  .seg .star svg { width: 34px; height: 34px; }
+  .seg.active { border-color: #fff; box-shadow: 0 0 16px #fff; }
+
+  .bigbtn {
+    width: 140px; height: 140px; border-radius: 50%; border: 8px solid #fff; padding: 0;
+    display: grid; place-items: center; cursor: pointer; color: #fff;
+    box-shadow: 0 10px 0 rgba(0,0,0,.25);
+  }
+  .bigbtn:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  .bigbtn svg { width: 70px; height: 70px; }
+  .play { background: var(--green); animation: pulse 1.1s ease-in-out infinite; }
+  .pause { background: #ff9f1c; }
+  .again { background: #ff5fa2; animation: pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+
+  /* ---- dino animations ---- */
+  #dinoBody { transform-box: view-box; transform-origin: 200px 220px; }
+  .ready #dinoBody { animation: wobble 2.4s ease-in-out infinite; }
+  .running #dinoBody { animation: bop .5s ease-in-out infinite alternate; }
+  .done #dinoBody { animation: dance 1.6s ease-in-out infinite; }
+  @keyframes wobble { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  @keyframes bop { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-8px) rotate(1.5deg); } }
+  @keyframes dance {
+    0%   { transform: translateY(0) rotate(0) scale(1); }
+    15%  { transform: translateY(-30px) rotate(-12deg) scale(1.05); }
+    30%  { transform: translateY(0) rotate(0) scale(.95, 1.05); }
+    45%  { transform: translateY(-30px) rotate(12deg) scale(1.05); }
+    60%  { transform: translateY(0) rotate(0) scale(1.05, .95); }
+    80%  { transform: translateY(-20px) rotate(360deg); }
+    100% { transform: translateY(0) rotate(360deg); }
+  }
+  .hat { transform-box: fill-box; transform-origin: 50% 100%; animation: hatwiggle 1s ease-in-out infinite alternate; }
+  @keyframes hatwiggle { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+  .tail { transform-box: fill-box; transform-origin: 0% 50%; animation: tailwag .4s ease-in-out infinite alternate; }
+  @keyframes tailwag { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+
+  .bug { cursor: pointer; }
+  .bugInner { transform-box: fill-box; transform-origin: 50% 50%; animation: jiggle .35s ease-in-out infinite alternate; }
+  .bug:nth-child(2n) .bugInner { animation-duration: .45s; }
+  .bug:nth-child(3n) .bugInner { animation-duration: .3s; }
+  @keyframes jiggle { from { transform: rotate(-14deg) scale(1); } to { transform: rotate(14deg) scale(1.1, .92); } }
+  .bug.tickle .bugInner { animation: tickle .07s linear infinite alternate; }
+  @keyframes tickle { from { transform: rotate(-26deg) scale(1.25); } to { transform: rotate(26deg) scale(1.35, .85); } }
+  .bug .laugh { display: none; }
+  .bug.tickle .laugh { display: inline; }
+  .bug.tickle .eyesOpen { display: none; }
+  .bug .bubble { opacity: 0; }
+  .bug.gone { pointer-events: none; }
+  .bug.gone .bubble { opacity: 1; transition: opacity .2s; }
+  .bug.gone .bugFloat { animation: floataway 2.2s ease-in forwards; }
+  .bugFloat { transform-box: fill-box; transform-origin: 50% 50%; }
+  @keyframes floataway {
+    0%   { transform: translate(0,0) scale(1); opacity: 1; }
+    15%  { transform: translate(0,-10px) scale(1.25); }
+    40%  { transform: translate(-25px,-120px) scale(1.2); }
+    70%  { transform: translate(25px,-260px) scale(1.15); opacity: 1; }
+    100% { transform: translate(0,-420px) scale(1); opacity: 0; }
+  }
+
+  #brush { transition: transform .6s cubic-bezier(.4,1.6,.5,1); }
+  .scrub { transform-box: view-box; }
+  .running .scrub { animation: scrub .22s ease-in-out infinite alternate; }
+  @keyframes scrub { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+  .ready #brush, .done #brush { opacity: 0; transition: opacity .3s; }
+
+  .sparkle { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+  .done .sparkle { animation: twinkle 1s ease-in-out infinite; }
+  .done .sparkle:nth-child(2n) { animation-delay: .3s; }
+  .done .sparkle:nth-child(3n) { animation-delay: .6s; }
+  @keyframes twinkle { 0%,100% { opacity: 0; transform: scale(.2) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
+
+  .pupil { transition: transform .4s ease; }
+  .spin .eyeSpin { animation: eyespin .6s linear 2; transform-box: fill-box; transform-origin: 50% 50%; }
+  @keyframes eyespin { to { transform: rotate(360deg); } }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; width: 100%; height: 100%; z-index: 4; }
+
+  /* ---- star chart sheet (also holds the grown-up settings) ---- */
+  #sheet { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(20,6,40,.7); }
+  #sheet[hidden] { display: none; }
+  .card { position: relative; width: min(560px, 100%); max-height: 100%; overflow: auto; background: #3b1766; border: 6px solid #fff; border-radius: 32px; padding: 22px 18px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .card .iconbtn { position: absolute; top: 10px; right: 10px; width: 60px; height: 60px; border-width: 5px; }
+  .card .iconbtn svg { width: 30px; height: 30px; }
+  .bigstar { display: block; width: 72px; height: 72px; margin: 0 auto 10px; }
+  #week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .day { display: grid; gap: 6px; justify-items: center; padding: 8px 2px; border-radius: 18px; background: rgba(255,255,255,.08); }
+  .day.today { background: rgba(255,255,255,.22); box-shadow: 0 0 0 3px #fff inset; }
+  .day b { font-size: 15px; opacity: .85; }
+  .slot { width: min(44px, 100%); aspect-ratio: 1; display: grid; place-items: center; color: rgba(255,255,255,.35); }
+  .slot svg { width: 100%; height: 100%; }
+  .slot.on { color: var(--gold); }
+  .slot.new { animation: landed 1s cubic-bezier(.3,1.7,.5,1); }
+  @keyframes landed { from { transform: scale(0) rotate(-200deg); } }
+  .grownups { margin-top: 18px; padding-top: 14px; border-top: 2px solid rgba(255,255,255,.2); display: grid; gap: 10px; font-weight: 700; font-size: 15px; }
+  .grownups .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .chips { display: inline-flex; flex-wrap: wrap; gap: 4px; background: rgba(0,0,0,.25); border-radius: 99px; padding: 4px; }
+  .chips button { border: 0; background: none; color: #fff; font: 700 15px/1 inherit; font-family: inherit; padding: 12px 14px; border-radius: 99px; cursor: pointer; min-height: 44px; }
+  .chips button[aria-pressed=true] { background: #fff; color: #3b1766; }
+  .note { margin: 0; font-size: 13px; font-weight: 500; opacity: .75; }
+
+  @media (orientation: landscape) and (max-height: 600px) {
+    #kid { width: 90px; }
+    .bigbtn { width: 110px; height: 110px; }
+    .bigbtn svg { width: 56px; height: 56px; }
+    .topbar { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 16px; right: 16px; width: auto; z-index: 3; }
+    .progress { height: 34px; margin: 4px 0 8px; }
+  }
+  @media (max-width: 380px) { .iconbtn { width: 72px; height: 72px; } .iconbtn svg { width: 40px; height: 40px; } }
+
+  /* ================= visual upgrade (shared look) ================= */
+  .bg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .app { z-index: 1; }
+  .tw { transform-box: fill-box; transform-origin: 50% 50%; animation: tw 2.6s ease-in-out infinite; }
+  .tw:nth-of-type(3n) { animation-delay: -.9s; animation-duration: 3.2s; }
+  .tw:nth-of-type(3n+1) { animation-delay: -1.7s; }
+  @keyframes tw { 0%,100% { opacity: .25; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
+  .rise { animation: rise 11s linear infinite; }
+  .rise:nth-of-type(2n) { animation-duration: 14s; animation-delay: -5s; }
+  .rise:nth-of-type(3n) { animation-duration: 9s; animation-delay: -3s; }
+  @keyframes rise { from { transform: translateY(0); opacity: 0; } 10% { opacity: .8; } 85% { opacity: .8; } to { transform: translateY(-900px); opacity: 0; } }
+  .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: plantsway 2.8s ease-in-out infinite alternate; }
+  .sway:nth-of-type(2n) { animation-duration: 3.4s; animation-delay: -1s; }
+  @keyframes plantsway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
+  /* glossy candy buttons */
+  .iconbtn { background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.55), rgba(255,255,255,.14) 55%, rgba(255,255,255,.08)); box-shadow: 0 6px 0 rgba(0,0,0,.18); }
+  .bigbtn { position: relative; box-shadow: 0 10px 0 rgba(0,0,0,.25), inset 0 -10px 0 rgba(0,0,0,.12); }
+  .bigbtn::after { content: ""; position: absolute; left: 22%; top: 12%; width: 38%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.45); transform: rotate(-25deg); pointer-events: none; }
+  .play  { background: radial-gradient(circle at 40% 30%, #9cffaa, #4cd964 45%, #1f9e43); }
+  .pause { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
+  .again { background: radial-gradient(circle at 40% 30%, #ffb3d4, #ff5fa2 45%, #d6307a); }
+  .play { animation: boing 1.3s cubic-bezier(.3,1.6,.5,1) infinite; }
+  .again { animation: boing 1.3s cubic-bezier(.3,1.6,.5,1) infinite; }
+  @keyframes boing { 0%,60%,100% { transform: scale(1); } 20% { transform: scale(1.12, .92); } 35% { transform: scale(.95, 1.07); } }
+
+  /* candy-striped progress bars */
+  .seg .fill { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.3) 0 9px, transparent 9px 18px), linear-gradient(rgba(255,255,255,.35), transparent 60%); background-size: 25.5px 25.5px, 100% 100%; }
+  .running .seg.active .fill { animation: stripes .8s linear infinite; }
+  @keyframes stripes { to { background-position: 25.5px 0, 0 0; } }
+
+  /* sunburst behind the hero on "done" */
+  .rays { opacity: 0; transition: opacity .5s; }
+  .done .rays { opacity: 1; }
+  .rays .spin { transform-box: fill-box; transform-origin: 50% 50%; }
+  .done .rays .spin { animation: raysSpin 12s linear infinite; }
+  @keyframes raysSpin { to { transform: rotate(360deg); } }
+
+  .blinker { transform-box: fill-box; transform-origin: 50% 50%; animation: blinky 4.5s infinite; }
+  @keyframes blinky { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+
+  /* Chompy's face */
+  .lid { transform-box: fill-box; transform-origin: 50% 0%; transform: scaleY(0); animation: lidblink 4s infinite; }
+  .eyeSpin:nth-child(2) .lid { animation-delay: .06s; }
+  @keyframes lidblink { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
+  .starEye { display: none; }
+  .done .starEye { display: inline; }
+  .done .pupil { display: none; }
+  .done .lid { animation: none; }
+  .brow { transform-box: fill-box; transform-origin: 50% 100%; }
+  .running .brow { animation: browwiggle .5s ease-in-out infinite alternate; }
+  .running .browR { animation-delay: .25s; }
+  .done .brow { transform: translateY(-12px); }
+  @keyframes browwiggle { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-8px) rotate(6deg); } }
+  .tongue { transform-box: fill-box; transform-origin: 50% 100%; animation: tonguewig 1.2s ease-in-out infinite alternate; }
+  @keyframes tonguewig { from { transform: scale(1, 1); } to { transform: scale(1.05, 1.18); } }
+  .cheek { transform-box: fill-box; transform-origin: 50% 50%; }
+  .done .cheek { animation: pulse .5s ease-in-out infinite; }
+  .pom { transform-box: fill-box; transform-origin: 50% 50%; animation: pulse .7s ease-in-out infinite; }
+  .card .iconbtn { box-shadow: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .rise { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="blob" style="width:220px;height:220px;background:#ff5fa2;left:-60px;top:10%"></div>
+<div class="blob" style="width:260px;height:260px;background:#4fc3f7;right:-80px;top:45%;animation-delay:-5s"></div>
+<div class="blob" style="width:180px;height:180px;background:#ffd23f;left:20%;bottom:-60px;animation-delay:-9s"></div>
+
+<svg class="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path class="tw" transform="translate(40,150) scale(1.60)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/><path class="tw" transform="translate(120,60) scale(1.12)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#ffd23f"/><path class="tw" transform="translate(350,170) scale(1.44)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/><path class="tw" transform="translate(300,60) scale(0.96)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#7fe0ff"/><path class="tw" transform="translate(70,330) scale(0.96)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#ffd23f"/><path class="tw" transform="translate(380,320) scale(1.12)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/><path class="tw" transform="translate(200,110) scale(0.80)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#ff8fb8"/><path class="tw" transform="translate(20,460) scale(0.80)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/><path class="tw" transform="translate(370,470) scale(0.80)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#ffd23f"/>
+  <g><circle class="rise" cx="30" cy="830" r="10" fill="rgba(191,240,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/><circle class="rise" cx="95" cy="890" r="6" fill="rgba(191,240,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/><circle class="rise" cx="160" cy="850" r="14" fill="rgba(191,240,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/><circle class="rise" cx="240" cy="920" r="8" fill="rgba(191,240,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/><circle class="rise" cx="310" cy="870" r="12" fill="rgba(191,240,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/><circle class="rise" cx="375" cy="840" r="7" fill="rgba(191,240,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/><circle class="rise" cx="205" cy="970" r="5" fill="rgba(191,240,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/></g>
+  <path d="M-40,720 C40,660 120,690 190,712 C260,690 340,650 440,700 L440,820 L-40,820 Z" fill="#7a3fbf" opacity=".75"/>
+  <g transform="translate(30,735) scale(1)"><g class="sway"><path d="M0,0 C-4,-30 4,-60 0,-90" stroke="#3fbf6a" stroke-width="6" fill="none" stroke-linecap="round"/><g fill="#3fbf6a"><ellipse cx="-12" cy="-30" rx="13" ry="6" transform="rotate(-30 -12 -30)"/><ellipse cx="12" cy="-42" rx="13" ry="6" transform="rotate(30 12 -42)"/><ellipse cx="-11" cy="-56" rx="11" ry="5" transform="rotate(-30 -11 -56)"/><ellipse cx="10" cy="-68" rx="10" ry="5" transform="rotate(30 10 -68)"/><ellipse cx="0" cy="-90" rx="6" ry="9"/></g></g></g><g transform="translate(372,722) scale(1.2)"><g class="sway"><path d="M0,0 C-4,-30 4,-60 0,-90" stroke="#2fa85a" stroke-width="6" fill="none" stroke-linecap="round"/><g fill="#2fa85a"><ellipse cx="-12" cy="-30" rx="13" ry="6" transform="rotate(-30 -12 -30)"/><ellipse cx="12" cy="-42" rx="13" ry="6" transform="rotate(30 12 -42)"/><ellipse cx="-11" cy="-56" rx="11" ry="5" transform="rotate(-30 -11 -56)"/><ellipse cx="10" cy="-68" rx="10" ry="5" transform="rotate(30 10 -68)"/><ellipse cx="0" cy="-90" rx="6" ry="9"/></g></g></g><g transform="translate(330,742) scale(0.8)"><g class="sway"><path d="M0,0 C-4,-30 4,-60 0,-90" stroke="#5fd67f" stroke-width="6" fill="none" stroke-linecap="round"/><g fill="#5fd67f"><ellipse cx="-12" cy="-30" rx="13" ry="6" transform="rotate(-30 -12 -30)"/><ellipse cx="12" cy="-42" rx="13" ry="6" transform="rotate(30 12 -42)"/><ellipse cx="-11" cy="-56" rx="11" ry="5" transform="rotate(-30 -11 -56)"/><ellipse cx="10" cy="-68" rx="10" ry="5" transform="rotate(30 10 -68)"/><ellipse cx="0" cy="-90" rx="6" ry="9"/></g></g></g><g transform="translate(70,750) scale(0.7)"><g class="sway"><path d="M0,0 C-4,-30 4,-60 0,-90" stroke="#5fd67f" stroke-width="6" fill="none" stroke-linecap="round"/><g fill="#5fd67f"><ellipse cx="-12" cy="-30" rx="13" ry="6" transform="rotate(-30 -12 -30)"/><ellipse cx="12" cy="-42" rx="13" ry="6" transform="rotate(30 12 -42)"/><ellipse cx="-11" cy="-56" rx="11" ry="5" transform="rotate(-30 -11 -56)"/><ellipse cx="10" cy="-68" rx="10" ry="5" transform="rotate(30 10 -68)"/><ellipse cx="0" cy="-90" rx="6" ry="9"/></g></g></g>
+  <path d="M-40,760 C60,720 150,745 220,760 C300,740 360,725 440,750 L440,820 L-40,820 Z" fill="#4a1f80"/>
+  <g fill="#ffd23f" opacity=".9"><circle cx="150" cy="757" r="5"/><circle cx="160" cy="751" r="3"/><circle cx="260" cy="752" r="4"/></g>
+</svg>
+<div class="app ready" id="app">
+  <div class="topbar">
+    <a class="iconbtn" id="homeBtn" href="../" aria-label="Back to all timers">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24 L24 9 L40 24"/><path d="M13 21 V39 H35 V21"/></svg>
+    </a>
+    <div class="tr">
+      <button class="iconbtn" id="starsBtn" aria-label="Star chart and settings">
+        <svg viewBox="-13 -13 26 26"><path d="M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z" fill="#ffd23f" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="iconbtn" id="muteBtn" aria-label="Sound on or off">
+        <svg viewBox="0 0 48 48" id="soundOn"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 16c4 4 4 12 0 16M36 11c7 7 7 19 0 26" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 48 48" id="soundOff" style="display:none"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 18l12 12M43 18L31 30" stroke="#ff4d4d" stroke-width="5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="fx" content="drawable">
+    <div id="dinoWrap" drawable>
+    <svg id="dino" viewBox="-40 -80 480 530" aria-label="Chompy the dinosaur with a big open mouth">
+      <defs>
+        <radialGradient id="skin" cx="45%" cy="35%" r="70%">
+          <stop offset="0" stop-color="#b8ff9e"/><stop offset=".55" stop-color="#5fdc6a"/><stop offset="1" stop-color="#239a3e"/>
+        </radialGradient>
+        <linearGradient id="spike" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff6b3d"/></linearGradient>
+        <g id="starShape"><path d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/></g>
+      </defs>
+      <g class="rays" transform="translate(200,215)"><g class="spin" fill="#ffe27a" opacity=".35"><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(0)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(30)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(60)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(90)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(120)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(150)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(180)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(210)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(240)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(270)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(300)"/><path d="M0,0 L-26,-330 L26,-330 Z" transform="rotate(330)"/><circle r="330" fill="none"/></g></g>
+      <g id="dinoBody">
+        <g class="tail"><path d="M340,330 C390,320 410,280 395,250 C420,290 400,350 345,360 Z" fill="#2fb84a" stroke="#1d7a31" stroke-width="5"/></g>
+        <g fill="url(#spike)" stroke="#c75a14" stroke-width="5" stroke-linejoin="round">
+          <path d="M120,62 L140,8 L165,52 Z"/><path d="M165,46 L200,-6 L235,46 Z"/><path d="M235,52 L260,8 L280,62 Z"/>
+        </g>
+        <path d="M200,30 C320,30 375,110 375,215 C375,330 310,405 200,405 C90,405 25,330 25,215 C25,110 80,30 200,30 Z" fill="url(#skin)" stroke="#1d7a31" stroke-width="7"/>
+        <ellipse cx="130" cy="58" rx="46" ry="16" fill="#fff" opacity=".28" transform="rotate(-18 130 58)"/>
+        <g fill="#26a541" opacity=".55"><circle cx="70" cy="150" r="12"/><circle cx="92" cy="122" r="7"/><circle cx="330" cy="150" r="12"/><circle cx="310" cy="120" r="7"/></g>
+        <g class="hat">
+          <path d="M260,52 L300,-38 L330,70 Z" fill="#ffd23f" stroke="#c99a00" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M270,36 L318,30 M283,8 L310,4" stroke="#ff5fa2" stroke-width="7" stroke-linecap="round"/>
+          <path d="M276,48 L318,40" stroke="#4fc3f7" stroke-width="7" stroke-linecap="round"/><circle class="pom" cx="300" cy="-40" r="14" fill="#ff5fa2" stroke="#fff" stroke-width="3"/>
+        </g>
+        <g id="brows" stroke="#1d7a31" stroke-width="9" fill="none" stroke-linecap="round">
+          <path class="brow browL" d="M100,52 Q132,34 166,50"/><path class="brow browR" d="M240,52 Q268,38 296,54"/>
+        </g>
+        <g id="eyes">
+          <g class="eyeSpin"><circle cx="135" cy="105" r="44" fill="#fff" stroke="#1d7a31" stroke-width="6"/>
+            <g class="pupil" id="pupilL"><circle cx="135" cy="105" r="20" fill="#222"/><circle cx="142" cy="97" r="7" fill="#fff"/></g>
+            <path class="starEye" transform="translate(135,105)" d="M0,-26 L7,-8 L26,-7 L11,5 L16,24 L0,13 L-16,24 L-11,5 L-26,-7 L-7,-8 Z" fill="#ffd23f" stroke="#ff9f1c" stroke-width="3" stroke-linejoin="round"/>
+            <ellipse class="lid" cx="135" cy="105" rx="47" ry="47" fill="#6bdd72" stroke="#1d7a31" stroke-width="6"/></g>
+          <g class="eyeSpin"><circle cx="268" cy="98" r="36" fill="#fff" stroke="#1d7a31" stroke-width="6"/>
+            <g class="pupil" id="pupilR"><circle cx="268" cy="98" r="17" fill="#222"/><circle cx="274" cy="91" r="6" fill="#fff"/></g>
+            <path class="starEye" transform="translate(268,98) scale(.85)" d="M0,-26 L7,-8 L26,-7 L11,5 L16,24 L0,13 L-16,24 L-11,5 L-26,-7 L-7,-8 Z" fill="#ffd23f" stroke="#ff9f1c" stroke-width="3" stroke-linejoin="round"/>
+            <ellipse class="lid" cx="268" cy="98" rx="39" ry="39" fill="#6bdd72" stroke="#1d7a31" stroke-width="6"/></g>
+        </g>
+        <ellipse cx="185" cy="152" rx="7" ry="5" fill="#1d7a31"/><ellipse cx="217" cy="152" rx="7" ry="5" fill="#1d7a31"/>
+        <circle class="cheek" cx="58" cy="245" r="22" fill="#ff8fb8" opacity=".75"/><circle class="cheek" cx="342" cy="245" r="22" fill="#ff8fb8" opacity=".75"/>
+        <path d="M62,172 Q200,160 338,172 Q352,270 330,372 Q200,392 70,372 Q48,270 62,172 Z" fill="#7a1430" stroke="#1d7a31" stroke-width="7"/>
+        <ellipse class="tongue" cx="200" cy="355" rx="86" ry="30" fill="#ff6f91"/>
+        <path d="M200,338 L200,368" stroke="#e04b72" stroke-width="5" stroke-linecap="round"/>
+        <g id="teeth"></g>
+        <g id="sparkles"></g>
+        <g id="bugs"></g>
+        <g id="brush">
+          <g class="scrub">
+            <rect x="34" y="-9" width="175" height="18" rx="9" fill="#4fc3f7" stroke="#1769aa" stroke-width="4"/>
+            <circle cx="120" cy="0" r="5" fill="#ffd23f"/><circle cx="150" cy="0" r="5" fill="#ff5fa2"/><circle cx="180" cy="0" r="5" fill="#4cd964"/>
+            <rect x="-36" y="-10" width="74" height="20" rx="8" fill="#4fc3f7" stroke="#1769aa" stroke-width="4"/>
+            <g stroke="#1769aa" stroke-width="2">
+              <rect x="-32" y="-30" width="11" height="22" rx="3" fill="#fff"/><rect x="-19" y="-30" width="11" height="22" rx="3" fill="#7fe0ff"/>
+              <rect x="-6" y="-30" width="11" height="22" rx="3" fill="#fff"/><rect x="7" y="-30" width="11" height="22" rx="3" fill="#7fe0ff"/>
+              <rect x="20" y="-30" width="11" height="22" rx="3" fill="#fff"/>
+            </g>
+            <circle id="brushHead" cx="0" cy="-20" r="2" fill="none"/>
+          </g>
+        </g>
+      </g>
+    </svg>
+    </div>
+    </canvas>
+  </div>
+
+  <div class="progress" id="progress"></div>
+
+  <div class="controls">
+  <svg id="kid" viewBox="0 0 120 170" aria-label="A smiling boy brushing his teeth">
+    <g id="kidBody">
+      <rect x="40" y="128" width="17" height="30" rx="7" fill="#b9bec7"/><rect x="63" y="128" width="17" height="30" rx="7" fill="#b9bec7"/>
+      <ellipse cx="46" cy="160" rx="14" ry="8" fill="#e8eadf" stroke="#9aa08f" stroke-width="2"/>
+      <ellipse cx="74" cy="160" rx="14" ry="8" fill="#e8eadf" stroke="#9aa08f" stroke-width="2"/>
+      <rect x="30" y="84" width="60" height="52" rx="16" fill="#1f2f5c"/>
+      <circle cx="60" cy="110" r="9" fill="#4cd964"/><circle cx="57" cy="107" r="2.6" fill="#fff"/><circle cx="63" cy="107" r="2.6" fill="#fff"/>
+      <path d="M55,113 Q60,116 65,113" stroke="#1d7a31" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <g id="waveArm"><path d="M37,93 L16,70" stroke="#1f2f5c" stroke-width="14" stroke-linecap="round"/><circle cx="14" cy="67" r="7.5" fill="#d9a074"/><animateTransform attributeName="transform" type="rotate" values="-20 37 93;18 37 93;-20 37 93" dur="0.7s" repeatCount="indefinite"/></g>
+      <g class="restArm"><path d="M36,92 L27,124" stroke="#1f2f5c" stroke-width="14" stroke-linecap="round"/><circle cx="26" cy="128" r="7.5" fill="#d9a074"/></g>
+      <circle cx="28" cy="58" r="7" fill="#d9a074"/><circle cx="92" cy="58" r="7" fill="#d9a074"/>
+      <circle cx="60" cy="56" r="32" fill="#e3ab7e"/>
+      <path d="M27,52 C22,30 34,14 50,16 C50,6 64,4 70,12 C78,4 92,10 90,22 C100,26 98,40 93,50 C90,40 84,36 80,34 C82,42 76,44 72,36 C70,44 62,44 60,35 C56,44 48,42 50,34 C44,40 36,40 34,36 C32,44 30,48 27,52 Z" fill="#1c1714"/>
+      <path d="M56,10 C54,2 60,-2 64,2 M74,12 C80,4 86,6 86,10 M40,22 C32,14 26,20 28,24" stroke="#1c1714" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M40,40 Q46,36 52,39 M68,39 Q74,36 80,40" stroke="#1c1714" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <g class="blinker"><ellipse cx="47" cy="51" rx="6" ry="7" fill="#3a2418"/><circle cx="49" cy="48" r="2.2" fill="#fff"/></g>
+      <g class="blinker"><ellipse cx="73" cy="51" rx="6" ry="7" fill="#3a2418"/><circle cx="75" cy="48" r="2.2" fill="#fff"/></g>
+      <circle cx="38" cy="64" r="6" fill="#ff8f8f" opacity=".45"/><circle cx="82" cy="64" r="6" fill="#ff8f8f" opacity=".45"/>
+      <g class="mouthGrin"><path d="M44,64 Q60,84 76,64 Z" fill="#7a1430" stroke="#5a0e22" stroke-width="2" stroke-linejoin="round"/><path d="M46,65 L74,65 L72,69 L48,69 Z" fill="#fff"/></g>
+      <g class="mouthBrush"><ellipse cx="60" cy="70" rx="10" ry="7" fill="#7a1430"/><rect x="52" y="64" width="16" height="4" rx="1" fill="#fff"/></g>
+      <g id="brushArm">
+        <path d="M86,92 L102,110 L82,82" stroke="#1f2f5c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M86,84 L58,70" stroke="#ff5fa2" stroke-width="5" stroke-linecap="round"/>
+        <rect x="52" y="64" width="11" height="7" rx="2" fill="#fff" stroke="#ff5fa2" stroke-width="2"/>
+        <circle cx="82" cy="81" r="7.5" fill="#d9a074"/>
+        <g class="kidFoam" fill="#fff"><circle cx="50" cy="74" r="4"/><circle cx="44" cy="70" r="3"/><circle cx="54" cy="79" r="2.5"/></g>
+      </g>
+    </g>
+  </svg>
+  <button class="bigbtn play" id="mainBtn" aria-label="Start">
+    <svg viewBox="0 0 48 48" id="icoPlay"><path d="M15 8 L40 24 L15 40 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+    <svg viewBox="0 0 48 48" id="icoPause" style="display:none"><rect x="10" y="8" width="10" height="32" rx="3" fill="#fff"/><rect x="28" y="8" width="10" height="32" rx="3" fill="#fff"/></svg>
+    <svg viewBox="0 0 48 48" id="icoAgain" style="display:none" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg>
+  </button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Star chart">
+  <div class="card">
+    <button class="iconbtn" id="sheetX" aria-label="Close">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M12 12l24 24M36 12L12 36"/></svg>
+    </button>
+    <svg class="bigstar" viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z" fill="#ffd23f" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    <div id="week"></div>
+    <div class="grownups">
+      <div class="row"><span>Voice</span><div class="chips" id="voiceChips"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="off">Off</button></div></div>
+      <div class="row"><span>Time</span><div class="chips" id="timeChips"><button data-s="60">1 min</button><button data-s="120">2 min</button><button data-s="180">3 min</button></div></div>
+      <p class="note">Sun is a morning brush, moon is a night brush. Stars are kept on this device only.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- settings ----------
+  const params = new URLSearchParams(location.search);
+  const SECS_PARAM = Number(params.get('secs')) || 0; // ?secs= for testing
+  let prefs = { voice: 'en', secs: 120 };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem('chompy-prefs')) || {}); } catch (e) {}
+  const savePrefs = () => { try { localStorage.setItem('chompy-prefs', JSON.stringify(prefs)); } catch (e) {} };
+  let TOTAL = 0, QUAD = 0;
+  const applyTime = () => { TOTAL = Math.max(8, SECS_PARAM || prefs.secs) * 1000; QUAD = TOTAL / 4; };
+  applyTime();
+  const BUGS_PER_QUAD = 3;
+  // order: top-left, top-right, bottom-right, bottom-left (around the mouth)
+  const QUADS = ['UL', 'UR', 'LR', 'LL'];
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const app = $('app');
+  const el = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+
+  // ---------- build teeth, bugs, sparkles ----------
+  const TOOTH_X = i => 80 + i * 41;
+  const teeth = $('teeth'), bugsG = $('bugs'), sparkles = $('sparkles');
+  const bugColors = ['#a55eea', '#ff9f1c', '#00c2a8', '#ff4d6d', '#ffd23f', '#4f8cff'];
+  const bugs = { UL: [], UR: [], LR: [], LL: [] };
+
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 6; i++) {
+      const x = TOOTH_X(i);
+      const d = row === 0
+        ? `M${x},178 L${x + 38},178 L${x + 19},236 Z`
+        : `M${x},366 L${x + 38},366 L${x + 19},306 Z`;
+      el('path', { d, fill: '#fffdf3', stroke: '#d9d2b8', 'stroke-width': 4, 'stroke-linejoin': 'round' }, teeth);
+      const cx = x + 19, cy = row === 0 ? 196 : 346;
+      const s = el('g', { transform: `translate(${cx + (i % 2 ? 6 : -6)},${cy + (row ? -18 : 18)})` }, sparkles);
+      el('use', { href: '#starShape', class: 'sparkle' }, s);
+
+      const quad = (row === 0 ? 'U' : 'L') + (i < 3 ? 'L' : 'R');
+      const color = bugColors[(i + row * 3) % bugColors.length];
+      const bug = el('g', { class: 'bug', transform: `translate(${cx},${row === 0 ? 192 : 342})` }, bugsG);
+      const fl = el('g', { class: 'bugFloat' }, bug);
+      el('circle', { class: 'bubble', r: 24, fill: 'rgba(190,240,255,.35)', stroke: '#bff0ff', 'stroke-width': 3 }, fl);
+      el('circle', { class: 'bubble', cx: -9, cy: -10, r: 5, fill: '#fff' }, fl);
+      const inner = el('g', { class: 'bugInner' }, fl);
+      el('circle', { r: 22, fill: 'transparent' }, inner); // bigger tap target
+      el('path', { d: 'M-5,-12 L-10,-22 M5,-12 L10,-22', stroke: color, 'stroke-width': 3, 'stroke-linecap': 'round' }, inner);
+      el('circle', { cx: -10, cy: -23, r: 3.5, fill: color }, inner);
+      el('circle', { cx: 10, cy: -23, r: 3.5, fill: color }, inner);
+      el('ellipse', { rx: 15, ry: 13, fill: color, stroke: '#3b1f4a', 'stroke-width': 2.5 }, inner);
+      const open = el('g', { class: 'eyesOpen' }, inner);
+      el('circle', { cx: -5, cy: -3, r: 5.5, fill: '#fff' }, open);
+      el('circle', { cx: 6, cy: -4, r: 4.5, fill: '#fff' }, open);
+      el('circle', { cx: -4, cy: -2, r: 2.5, fill: '#222' }, open);
+      el('circle', { cx: 7, cy: -3, r: 2.2, fill: '#222' }, open);
+      el('path', { d: 'M-6,5 Q0,10 6,5', stroke: '#3b1f4a', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, open);
+      el('path', { d: 'M-10,-11 L-2,-9 M3,-10 L10,-12', stroke: '#3b1f4a', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, open);
+      el('ellipse', { cx: -6, cy: -8, rx: 5, ry: 2.5, fill: '#fff', opacity: .35 }, inner);
+      const laugh = el('g', { class: 'laugh' }, inner);
+      el('path', { d: 'M-9,-2 L-5,-6 L-1,-2 M2,-3 L6,-7 L10,-3', stroke: '#222', 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, laugh);
+      el('path', { d: 'M-6,3 Q0,13 6,3 Z', fill: '#3b1f4a' }, laugh);
+      bug.addEventListener('click', e => { e.stopPropagation(); tickle(bug); });
+      bugs[quad].push(bug);
+    }
+  }
+  bugs.UR.reverse(); bugs.LL.reverse(); // brush travels in a circle, so bugs leave in travel order
+
+  const BRUSH = {
+    UL: [140, 250, -1, 1], UR: [260, 250, 1, 1],
+    LR: [260, 292, 1, -1], LL: [140, 292, -1, -1],
+  };
+  const LOOK = { UL: [-9, 12], UR: [9, 12], LR: [9, 18], LL: [-9, 18] };
+
+  // ---------- progress bar ----------
+  const prog = $('progress');
+  const segs = QUADS.map(() => {
+    const s = document.createElement('div');
+    s.className = 'seg';
+    s.innerHTML = '<div class="fill"></div><div class="star"><svg viewBox="-13 -13 26 26"><path d="M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z" fill="#ffd23f" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>';
+    prog.appendChild(s);
+    return s;
+  });
+
+  // ---------- sound (all generated, no files) ----------
+  let ctx = null, master = null, musicGain = null;
+  let muted = false;
+  try { muted = localStorage.getItem('timers-muted') === '1'; } catch (e) {}
+  const VOL = 0.5;
+  // iPhones mute web-page sound when the ring/silent switch is on silent.
+  // Playing a looping silent <audio> track (and asking for "playback" audio
+  // where supported) tells iOS this page is a media player, so the sound plays.
+  let keepAlive = null;
+  function silentWavUrl() {
+    const rate = 8000, n = rate / 2, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    str(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  function ensureAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try {
+      if (!keepAlive) {
+        keepAlive = document.createElement('audio');
+        keepAlive.src = silentWavUrl();
+        keepAlive.loop = true;
+        keepAlive.setAttribute('playsinline', '');
+      }
+      if (keepAlive.paused) { const pr = keepAlive.play(); if (pr) pr.catch(() => {}); }
+    } catch (e) {}
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : VOL;
+      master.connect(ctx.destination);
+      musicGain = ctx.createGain();
+      musicGain.connect(master);
+    }
+    if (ctx.state !== 'running') { const pr = ctx.resume(); if (pr) pr.catch(() => {}); }
+    try { const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch (e) {}
+  }
+  function tone(freq, start, dur, type = 'triangle', vol = 0.25, slideTo, dest) {
+    if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, start);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, start + dur);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(dest || master);
+    o.start(start); o.stop(start + dur + 0.05);
+  }
+  const sfx = {
+    pop() { if (!ctx) return; const t = ctx.currentTime; tone(300, t, 0.18, 'sine', 0.5, 1400); tone(900, t + 0.12, 0.12, 'sine', 0.25, 1800); },
+    switch() { if (!ctx) return; const t = ctx.currentTime; [660, 880, 1320].forEach((f, i) => tone(f, t + i * 0.09, 0.25, 'square', 0.12)); tone(200, t, 0.4, 'sine', 0.3, 90); },
+    start() { if (!ctx) return; const t = ctx.currentTime; tone(220, t, 0.35, 'sawtooth', 0.12, 880); },
+    squeak() { if (!ctx) return; const t = ctx.currentTime; tone(900, t, 0.08, 'triangle', 0.3, 1700); tone(1700, t + 0.08, 0.09, 'triangle', 0.25, 900); tone(1200, t + 0.18, 0.08, 'triangle', 0.22, 1900); },
+    giggle() { if (!ctx) return; const t = ctx.currentTime; [520, 640, 540, 680, 560, 720].forEach((f, i) => tone(f, t + i * 0.075, 0.07, 'sine', 0.3, f * 1.3)); },
+    fanfare() {
+      if (!ctx) return; const t = ctx.currentTime + 0.05;
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.13, 0.3, 'square', 0.14));
+      [523, 659, 784, 1047].forEach(f => tone(f, t + 0.6, 1.2, 'triangle', 0.18));
+      tone(1568, t + 0.6, 1.2, 'sine', 0.08);
+      for (let i = 0; i < 6; i++) tone(400 + i * 150, t + 1.0 + i * 0.12, 0.15, 'sine', 0.2, 1600 + i * 200);
+    },
+    twinkle() { if (!ctx) return; const t = ctx.currentTime; [1319, 1568, 2093, 2637].forEach((f, i) => tone(f, t + i * 0.08, 0.35, 'sine', 0.14)); },
+  };
+  const MELODY = [523, 0, 659, 784, 0, 659, 880, 0, 784, 659, 0, 587, 523, 0, 392, 0];
+  const BASS = [131, 196, 147, 196];
+  let step = 0, nextNote = 0, musicTimer = null;
+  const STEP_LEN = 60 / 132 / 2;
+  function musicTick() {
+    while (ctx && nextNote < ctx.currentTime + 0.25) {
+      const f = MELODY[step % 16];
+      if (f) tone(f, nextNote, STEP_LEN * 0.9, 'triangle', 0.09, 0, musicGain);
+      if (step % 4 === 0) tone(BASS[(step / 4) % 4], nextNote, STEP_LEN * 1.6, 'sine', 0.18, 0, musicGain);
+      if (step % 2 === 1) tone(5000, nextNote, 0.03, 'square', 0.015, 0, musicGain);
+      nextNote += STEP_LEN; step++;
+    }
+  }
+  function musicStart() { if (!ctx || musicTimer) return; nextNote = ctx.currentTime + 0.05; musicTimer = setInterval(musicTick, 60); musicTick(); }
+  function musicStop() { clearInterval(musicTimer); musicTimer = null; }
+
+  // ---------- spoken cues (English or Spanish) ----------
+  const LINES = {
+    en: { q: ['Top teeth first! Scrub those sugar bugs!', 'Now the other top side!', 'Bottom teeth now!', 'Last one! Bottom teeth, other side!'], done: 'All the sugar bugs are gone! Chompy says thank you!' },
+    es: { q: ['¡Primero los dientes de arriba! ¡A cazar bichitos!', '¡Ahora arriba, del otro lado!', '¡Ahora los dientes de abajo!', '¡El último! ¡Abajo, del otro lado!'], done: '¡Ya no hay bichitos! ¡Chompy dice gracias!' },
+  };
+  const duck = on => { if (musicGain && ctx) musicGain.gain.setTargetAtTime(on ? 0.3 : 1, ctx.currentTime, 0.1); };
+  function say(key, i) {
+    const L = LINES[prefs.voice];
+    if (muted || !L || !('speechSynthesis' in window)) return;
+    try {
+      const text = i == null ? L[key] : L[key][i];
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = prefs.voice === 'es' ? 'es-MX' : 'en-US';
+      u.rate = 0.95; u.pitch = 1.25;
+      const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(prefs.voice));
+      if (v) u.voice = v;
+      u.onstart = () => duck(true);
+      u.onend = u.onerror = () => duck(false);
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} duck(false); };
+  try { speechSynthesis.getVoices(); } catch (e) {}
+
+  function renderMute() {
+    $('soundOn').style.display = muted ? 'none' : '';
+    $('soundOff').style.display = muted ? '' : 'none';
+    $('muteBtn').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+  $('muteBtn').addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('timers-muted', muted ? '1' : '0'); } catch (e) {}
+    if (master) master.gain.setValueAtTime(muted ? 0 : VOL, ctx.currentTime);
+    if (muted) hush(); else ensureAudio();
+    renderMute();
+  });
+  renderMute();
+
+  // ---------- keep the screen awake while brushing ----------
+  let wakeLock = null;
+  async function lockScreen() {
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+  }
+  function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+
+  // ---------- the effects canvas ----------
+  // Where the browser supports HTML-in-Canvas (Chrome 157+), Chompy's SVG lives inside the
+  // canvas and is painted into it, so foam can float behind him, he can jelly-wobble in
+  // strips, and a shine can sweep across only his body. Elsewhere (Safari, iPhone, iPad),
+  // Chompy is ordinary HTML and the canvas floats on top for foam and sparkles.
+  const stage = $('stage'), fxc = $('fx'), fctx = fxc.getContext('2d'), wrap = $('dinoWrap');
+  function supportsHIC() {
+    try {
+      const c = document.createElement('canvas');
+      c.setAttribute('content', 'drawable');
+      return c.content === 'drawable' && typeof c.requestPaint === 'function' && typeof fctx.drawElementImage === 'function';
+    } catch (e) { return false; }
+  }
+  let HIC = supportsHIC() && !params.has('nohic');
+  let W = 0, H = 0, DPR = 1, parts = [], wob = 0, lastFx = performance.now();
+  function useOverlay() {
+    HIC = false;
+    fxc.removeAttribute('content');
+    if (wrap.parentNode === fxc) stage.insertBefore(wrap, fxc);
+    document.body.classList.remove('hic');
+    document.body.classList.add('overlay');
+    fxSize();
+    requestAnimationFrame(rafLoop);
+  }
+  function fxSize() {
+    const r = stage.getBoundingClientRect();
+    if (!r.width) return;
+    DPR = Math.min(window.devicePixelRatio || 1, 2); W = r.width; H = r.height;
+    fxc.width = Math.round(W * DPR); fxc.height = Math.round(H * DPR);
+    if (HIC) { wrap.style.width = W + 'px'; wrap.style.height = H + 'px'; }
+  }
+  const fxObserver = new ResizeObserver(fxSize);
+  fxObserver.observe(stage);
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function spot(node) {
+    const r = node.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top };
+  }
+  function burst(x, y, kind, n) {
+    if (RM) n = Math.ceil(n / 3);
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, Math.PI * 2), sp = rnd(70, 220);
+      parts.push({ kind, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (kind === 'heart' ? 60 : 0), life: 1, d: rnd(1.1, 1.6), sz: rnd(5, 11), rot: rnd(0, 6), vr: rnd(-6, 6),
+        col: kind === 'heart' ? ['#ff5fa2', '#ff8fb8', '#fff'][i % 3] : ['#ffd23f', '#fff', '#7fe0ff'][i % 3] });
+    }
+  }
+  function foam() {
+    const p = spot($('brushHead'));
+    parts.push({ kind: 'foam', x: p.x + rnd(-30, 30), y: p.y + rnd(-14, 14), vx: rnd(-25, 25), vy: rnd(-70, -25), life: 1, d: rnd(.8, 1.2), sz: rnd(4, 11), rot: 0, vr: 0, col: Math.random() < .3 ? '#bff0ff' : '#fff' });
+  }
+  function ambient() {
+    parts.push({ kind: 'amb', x: rnd(0, W), y: H + 20, vx: rnd(-8, 8), vy: rnd(-45, -20), life: 1, d: .12, sz: rnd(8, 26), rot: rnd(0, 6), vr: 0, col: ['#7fe0ff', '#ff8fb8', '#ffd23f'][Math.floor(rnd(0, 3))] });
+  }
+  function wobble() {
+    wob = RM ? 0 : 0.9;
+    if (!HIC && !RM) { wrap.classList.remove('jelly'); void wrap.offsetWidth; wrap.classList.add('jelly'); }
+  }
+  wrap.addEventListener('animationend', e => { if (e.animationName === 'jelly') wrap.classList.remove('jelly'); });
+
+  function starPath(c, x, y, r, rot) {
+    c.beginPath();
+    for (let i = 0; i < 8; i++) { const a = rot + i * Math.PI / 4, rr = i % 2 ? r * .3 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    c.closePath();
+  }
+  function heartPath(c, x, y, r) {
+    c.beginPath(); c.moveTo(x, y + r * .7);
+    c.bezierCurveTo(x - r * 1.4, y - r * .2, x - r * .5, y - r * 1.2, x, y - r * .4);
+    c.bezierCurveTo(x + r * .5, y - r * 1.2, x + r * 1.4, y - r * .2, x, y + r * .7);
+    c.closePath();
+  }
+  function drawParts(which) {
+    for (const p of parts) {
+      if ((p.kind === 'amb') !== which) continue;
+      fctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6)) * (p.kind === 'amb' ? .35 : 1);
+      if (p.kind === 'foam' || p.kind === 'amb') {
+        fctx.fillStyle = p.kind === 'amb' ? 'rgba(255,255,255,.15)' : p.col;
+        fctx.strokeStyle = p.kind === 'amb' ? p.col : 'rgba(127,224,255,.9)'; fctx.lineWidth = p.kind === 'amb' ? 3 : 1.5;
+        fctx.beginPath(); fctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2); fctx.fill(); fctx.stroke();
+        fctx.fillStyle = 'rgba(255,255,255,.9)'; fctx.beginPath(); fctx.arc(p.x - p.sz * .35, p.y - p.sz * .35, p.sz * .22, 0, Math.PI * 2); fctx.fill();
+      } else if (p.kind === 'spark') { fctx.fillStyle = p.col; starPath(fctx, p.x, p.y, p.sz, p.rot); fctx.fill(); }
+      else { fctx.fillStyle = p.col; heartPath(fctx, p.x, p.y, p.sz); fctx.fill(); }
+    }
+    fctx.globalAlpha = 1;
+  }
+  function drawChompy(t) {
+    if (wob > 0) {
+      // jelly wobble: paint Chompy in thin strips, each nudged sideways by a sine wave
+      const k = wob / 0.9, n = 36, sh = H / n;
+      for (let i = 0; i < n; i++) {
+        const off = Math.sin(i * 0.42 + t * 24) * 16 * k, sy = i * sh;
+        fctx.drawElementImage(wrap, 0, sy, W, sh + 0.75, off, sy, W, sh + 0.75, { preserveElementGeometry: true });
+      }
+    } else {
+      fctx.drawElementImage(wrap, 0, 0, W, H);
+    }
+    if (state === 'done') {
+      // a shine that sweeps across Chompy's body only
+      const x = (((t * 0.5) % 1) * 1.8 - 0.4) * W;
+      const g = fctx.createLinearGradient(x - W * .12, 0, x + W * .12, H * .25);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      fctx.globalCompositeOperation = 'source-atop';
+      fctx.fillStyle = g; fctx.fillRect(0, 0, W, H);
+    }
+    // bubbles that drift up behind Chompy
+    fctx.globalCompositeOperation = 'destination-over';
+    drawParts(true);
+    fctx.globalCompositeOperation = 'source-over';
+  }
+  let foamAcc = 0;
+  function fxFrame(now) {
+    const dt = Math.min(0.05, (now - lastFx) / 1000); lastFx = now;
+    const t = now / 1000;
+    if (state === 'running') { foamAcc += dt * (RM ? 3 : 14); while (foamAcc > 1) { foamAcc--; foam(); } }
+    if (HIC && !RM && Math.random() < dt * 2.5) ambient();
+    for (const p of parts) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= p.d * dt;
+      if (p.kind === 'amb') p.x += Math.sin(t * 2 + p.sz) * 0.3; else { p.vx *= 0.95; p.vy = p.vy * 0.95 + (p.kind === 'foam' ? -10 : 30) * dt; }
+    }
+    parts = parts.filter(p => p.life > 0 && p.y > -60);
+    wob = Math.max(0, wob - dt);
+    fctx.setTransform(1, 0, 0, 1, 0, 0);
+    fctx.clearRect(0, 0, fxc.width, fxc.height);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (HIC && W) {
+      try { drawChompy(t); } catch (e) { console.warn('HTML-in-Canvas failed, using overlay', e); useOverlay(); return; }
+    }
+    drawParts(false);
+  }
+  function rafLoop(now) { if (HIC) return; fxFrame(now); requestAnimationFrame(rafLoop); }
+
+  // ---------- tickles ----------
+  function tickle(bug) {
+    if (bug.classList.contains('gone')) return;
+    ensureAudio(); sfx.squeak();
+    bug.classList.remove('tickle'); void bug.getBoundingClientRect(); bug.classList.add('tickle');
+    clearTimeout(bug._t); bug._t = setTimeout(() => bug.classList.remove('tickle'), 900);
+    const p = spot(bug); burst(p.x, p.y - 10, 'heart', 7);
+  }
+  $('dino').addEventListener('click', () => { ensureAudio(); sfx.giggle(); spinEyes(); wobble(); });
+
+  // ---------- timer state ----------
+  let state = 'ready';
+  let elapsedBefore = 0;
+  let runStart = 0;
+  let curQuad = -1;
+  let raf = 0;
+
+  const elapsed = () => state === 'running' ? elapsedBefore + (Date.now() - runStart) : elapsedBefore;
+
+  function setState(s) {
+    state = s;
+    app.classList.remove('ready', 'running', 'paused', 'done');
+    app.classList.add(s);
+    const btn = $('mainBtn');
+    btn.className = 'bigbtn ' + (s === 'running' ? 'pause' : s === 'done' ? 'again' : 'play');
+    $('icoPlay').style.display = (s === 'ready' || s === 'paused') ? '' : 'none';
+    $('icoPause').style.display = s === 'running' ? '' : 'none';
+    $('icoAgain').style.display = s === 'done' ? '' : 'none';
+    btn.setAttribute('aria-label', s === 'running' ? 'Pause' : s === 'done' ? 'Brush again' : 'Start');
+    $('homeBtn').classList.toggle('hidden', s === 'running');
+  }
+
+  function moveBrush(q) {
+    const [x, y, fx, fy] = BRUSH[QUADS[q]];
+    $('brush').setAttribute('transform', `translate(${x},${y}) scale(${fx},${fy})`);
+    const [dx, dy] = LOOK[QUADS[q]];
+    $('pupilL').setAttribute('transform', `translate(${dx},${dy})`);
+    $('pupilR').setAttribute('transform', `translate(${dx},${dy})`);
+    segs.forEach((s, i) => s.classList.toggle('active', i === q));
+  }
+
+  function spinEyes() {
+    const e = $('eyes');
+    e.classList.remove('spin'); void e.getBoundingClientRect(); e.classList.add('spin');
+    setTimeout(() => e.classList.remove('spin'), 1300);
+  }
+
+  function frame() {
+    const t = Math.min(elapsed(), TOTAL);
+    const q = Math.min(3, Math.floor(t / QUAD));
+    if (q !== curQuad) {
+      if (curQuad >= 0) { sfx.switch(); spinEyes(); }
+      curQuad = q;
+      moveBrush(q);
+      if (state === 'running') say('q', q);
+    }
+    segs.forEach((s, i) => {
+      const f = Math.max(0, Math.min(1, (t - i * QUAD) / QUAD));
+      s.firstChild.style.width = (f * 100).toFixed(1) + '%';
+      s.classList.toggle('done', f >= 1);
+    });
+    QUADS.forEach((name, i) => {
+      const local = (t - i * QUAD) / QUAD;
+      bugs[name].forEach((b, k) => {
+        const leaveAt = (k + 1) / (BUGS_PER_QUAD + 0.4);
+        if (local >= leaveAt && !b.classList.contains('gone')) {
+          const p = spot(b);
+          b.classList.remove('tickle');
+          b.classList.add('gone');
+          if (state === 'running') { sfx.pop(); burst(p.x, p.y, 'spark', 12); }
+        }
+      });
+    });
+    if (state === 'running') {
+      if (t >= TOTAL) return finish();
+      raf = requestAnimationFrame(frame);
+    }
+  }
+
+  function start() {
+    ensureAudio();
+    closeSheet();
+    applyTime();
+    sfx.start();
+    resetVisuals();
+    elapsedBefore = 0;
+    resume();
+  }
+  function resume() {
+    ensureAudio();
+    runStart = Date.now();
+    setState('running');
+    musicStart();
+    lockScreen();
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(frame);
+  }
+  function pause() {
+    elapsedBefore = elapsed();
+    setState('paused');
+    musicStop();
+    hush();
+    unlockScreen();
+    cancelAnimationFrame(raf);
+  }
+  function finish() {
+    elapsedBefore = TOTAL;
+    setState('done');
+    musicStop();
+    unlockScreen();
+    sfx.fanfare();
+    confetti.start();
+    wobble();
+    setTimeout(() => say('done'), 1300);
+    segs.forEach(s => s.classList.remove('active'));
+    $('pupilL').setAttribute('transform', 'translate(0,-6)');
+    $('pupilR').setAttribute('transform', 'translate(0,-6)');
+    const fresh = addStar();
+    clearTimeout(finish._t);
+    finish._t = setTimeout(() => { if (state === 'done') { openSheet(fresh); sfx.twinkle(); } }, 3200);
+  }
+  function resetVisuals() {
+    confetti.stop();
+    curQuad = -1;
+    QUADS.forEach(n => bugs[n].forEach(b => b.classList.remove('gone', 'tickle')));
+    segs.forEach(s => { s.classList.remove('done', 'active'); s.firstChild.style.width = '0%'; });
+  }
+  function toReady() {
+    cancelAnimationFrame(raf); musicStop(); hush(); unlockScreen();
+    elapsedBefore = 0; resetVisuals(); setState('ready');
+  }
+
+  $('mainBtn').addEventListener('click', () => {
+    if (state === 'ready' || state === 'done') start();
+    else if (state === 'running') pause();
+    else if (state === 'paused') resume();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state === 'running') {
+      lockScreen();
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    }
+  });
+
+  // ---------- star chart ----------
+  const STAR_KEY = 'chompy-stars';
+  const STAR = '<svg viewBox="-13 -13 26 26"><path d="M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z" fill="currentColor" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  const loadStars = () => { try { return JSON.parse(localStorage.getItem(STAR_KEY)) || {}; } catch (e) { return {}; } };
+  const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function addStar() {
+    const d = new Date(), s = loadStars(), k = dkey(d), slot = d.getHours() < 14 ? 'am' : 'pm';
+    s[k] = s[k] || {}; s[k][slot] = 1;
+    try { localStorage.setItem(STAR_KEY, JSON.stringify(s)); } catch (e) {}
+    return k + slot;
+  }
+  function renderWeek(fresh) {
+    const s = loadStars(), now = new Date();
+    const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    $('week').innerHTML = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((n, i) => {
+      const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), k = dkey(d), v = s[k] || {};
+      return `<div class="day${k === dkey(now) ? ' today' : ''}"><b>${n}</b>${['am', 'pm'].map(sl =>
+        `<span class="slot${v[sl] ? ' on' : ''}${fresh === k + sl ? ' new' : ''}">${v[sl] ? STAR : (sl === 'am' ? SUN : MOON)}</span>`).join('')}</div>`;
+    }).join('');
+  }
+  function renderChips() {
+    document.querySelectorAll('#voiceChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === prefs.voice));
+    document.querySelectorAll('#timeChips button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === prefs.secs));
+  }
+  function openSheet(fresh) { renderWeek(fresh); renderChips(); $('sheet').hidden = false; }
+  function closeSheet() { $('sheet').hidden = true; }
+  $('starsBtn').addEventListener('click', () => { ensureAudio(); openSheet(); });
+  $('sheetX').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+  document.querySelectorAll('#voiceChips button').forEach(b => b.addEventListener('click', () => {
+    prefs.voice = b.dataset.v; savePrefs(); renderChips(); ensureAudio(); say('q', 0);
+  }));
+  document.querySelectorAll('#timeChips button').forEach(b => b.addEventListener('click', () => {
+    prefs.secs = +b.dataset.s; savePrefs(); renderChips(); applyTime();
+    if (state !== 'running') toReady();
+  }));
+
+  // ---------- confetti ----------
+  const confetti = (() => {
+    const cv = $('confetti'), c2 = cv.getContext('2d');
+    let parts = [], running = false, until = 0;
+    const colors = ['#ff5fa2', '#ffd23f', '#4cd964', '#4fc3f7', '#ff9f1c', '#a55eea', '#fff'];
+    function size() { const r = window.devicePixelRatio || 1; cv.width = innerWidth * r; cv.height = innerHeight * r; c2.setTransform(r, 0, 0, r, 0, 0); }
+    function add(n) {
+      for (let i = 0; i < n; i++) parts.push({
+        x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * 0.5,
+        vx: Math.random() * 4 - 2, vy: 2 + Math.random() * 4, r: 6 + Math.random() * 9,
+        a: Math.random() * 6, va: Math.random() * .3 - .15, c: colors[i % colors.length],
+        shape: i % 3,
+      });
+    }
+    function draw() {
+      c2.clearRect(0, 0, innerWidth, innerHeight);
+      if (performance.now() < until && parts.length < 220) add(4);
+      parts.forEach(p => {
+        p.x += p.vx + Math.sin(p.a) * 1.2; p.y += p.vy; p.a += p.va;
+        c2.save(); c2.translate(p.x, p.y); c2.rotate(p.a); c2.fillStyle = p.c;
+        if (p.shape === 0) c2.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+        else if (p.shape === 1) { c2.beginPath(); c2.arc(0, 0, p.r / 2.4, 0, Math.PI * 2); c2.fill(); }
+        else { c2.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? p.r / 2.5 : p.r / 1.1, an = k * Math.PI / 5; c2.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } c2.fill(); }
+        c2.restore();
+      });
+      parts = parts.filter(p => p.y < innerHeight + 30);
+      if (running && (parts.length || performance.now() < until)) requestAnimationFrame(draw);
+      else { running = false; c2.clearRect(0, 0, innerWidth, innerHeight); }
+    }
+    addEventListener('resize', size);
+    return {
+      start() { size(); parts = []; add(120); until = performance.now() + 5000; if (!running) { running = true; requestAnimationFrame(draw); } },
+      stop() { running = false; parts = []; c2.clearRect(0, 0, cv.width, cv.height); },
+    };
+  })();
+
+  // ---------- go ----------
+  setState('ready');
+  if (HIC) {
+    document.body.classList.add('hic');
+    fxSize();
+    fxc.addEventListener('paint', () => { if (!HIC) return; fxFrame(performance.now()); fxc.requestPaint(); });
+    fxc.requestPaint();
+  } else {
+    useOverlay();
+  }
+})();
+</script>
+</body>
+</html>

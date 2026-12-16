@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1e5fcf">
+<title>Super Germ Blaster</title>
+<meta name="claude:search" content="A two-minute tooth-brushing timer for young kids. A cartoon superhero boy with a cape and mask hovers below a giant smiling mouth and sprays silly germs off the teeth with a water blaster, one corner of the mouth at a time (30 seconds each). The germs get soaked and spin away. Progress bars fill with stars, and it ends with the hero flying loops, sparkly teeth, a gold star and confetti. Picture-only, with a big start button and a mute button.">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation;
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  body { background: linear-gradient(180deg, #8fd8ff 0%, #4aa3ff 40%, #3a6fe8 75%, #5b3fc4 100%); color: #fff; }
+
+  .app {
+    position: relative; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px);
+  }
+  .topbar { width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 84px; position: relative; z-index: 2; }
+  .iconbtn {
+    width: 84px; height: 84px; border-radius: 50%; border: 6px solid #fff;
+    background: rgba(255,255,255,.2); display: grid; place-items: center; cursor: pointer;
+    padding: 0; color: #fff; text-decoration: none;
+  }
+  .iconbtn:active { transform: scale(.92); }
+  .iconbtn svg { width: 46px; height: 46px; }
+  .hidden { visibility: hidden; }
+
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+  .progress {
+    width: min(92vw, 620px); height: 44px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    margin: 8px 0 14px;
+  }
+  .seg { position: relative; border-radius: 22px; background: rgba(255,255,255,.22); overflow: hidden; border: 4px solid rgba(255,255,255,.7); }
+  .seg .fill { position: absolute; inset: 0; width: 0%; border-radius: 18px; }
+  .seg:nth-child(1) .fill { background-color: #ff6b6b; }
+  .seg:nth-child(2) .fill { background-color: #ffb347; }
+  .seg:nth-child(3) .fill { background-color: #4cd964; }
+  .seg:nth-child(4) .fill { background-color: #b06ae0; }
+  .seg .star { position: absolute; inset: 0; display: grid; place-items: center; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.8,.5,1); }
+  .seg.done .star { transform: scale(1); }
+  .seg .star svg { width: 34px; height: 34px; }
+  .seg.active { border-color: #fff; box-shadow: 0 0 16px #fff; }
+
+  .bigbtn {
+    width: 140px; height: 140px; border-radius: 50%; border: 8px solid #fff; padding: 0;
+    display: grid; place-items: center; cursor: pointer; color: #fff;
+    box-shadow: 0 10px 0 rgba(0,0,0,.25);
+  }
+  .bigbtn:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  .bigbtn svg { width: 70px; height: 70px; }
+  .play { background: #4cd964; animation: pulse 1.1s ease-in-out infinite; }
+  .pause { background: #ff9f1c; }
+  .again { background: #ff5fa2; animation: pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+
+  /* clouds */
+  .cloud { animation: cloud 18s ease-in-out infinite alternate; }
+  .cloud.c2 { animation-duration: 23s; animation-delay: -8s; }
+  @keyframes cloud { from { transform: translateX(-20px); } to { transform: translateX(30px); } }
+
+  /* the hero */
+  .restArm { display: none; }
+  .running .restArm, .paused .restArm { display: inline; }
+  .running #waveArm, .paused #waveArm { display: none; }
+
+  /* germs */
+  .germInner { transform-box: fill-box; transform-origin: 50% 50%; animation: jiggle .4s ease-in-out infinite alternate; }
+  .germ:nth-child(2n) .germInner { animation-duration: .5s; }
+  .germ:nth-child(3n) .germInner { animation-duration: .33s; }
+  @keyframes jiggle { from { transform: rotate(-12deg) scale(1); } to { transform: rotate(12deg) scale(1.1, .9); } }
+  .tongue { transform-box: fill-box; transform-origin: 50% 0%; animation: blep .6s ease-in-out infinite alternate; }
+  @keyframes blep { from { transform: scaleY(.4); } to { transform: scaleY(1.2); } }
+  .hitFace, .drips { display: none; }
+  .germ.hit .hitFace, .germ.hit .drips { display: inline; }
+  .germ.hit .normalFace { display: none; }
+  .germ.hit .germInner { animation: shake .07s linear infinite alternate; }
+  @keyframes shake { from { transform: translate(-2px, 0) rotate(-6deg); } to { transform: translate(2px, 1px) rotate(6deg); } }
+  .germFloat { transform-box: fill-box; transform-origin: 50% 50%; }
+  .germ.gone .germFloat { animation: washaway 1.4s ease-in forwards; }
+  @keyframes washaway {
+    0%   { transform: translate(0,0) scale(1) rotate(0); opacity: 1; }
+    20%  { transform: translate(0,-10px) scale(1.25) rotate(-30deg); opacity: 1; }
+    100% { transform: translate(var(--wx), -300px) scale(.3) rotate(900deg); opacity: 0; }
+  }
+
+  .drop { transform-box: fill-box; transform-origin: 50% 50%; animation: splash .55s ease-out forwards; }
+  @keyframes splash { from { transform: translate(0,0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+
+  .sparkle { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+  .sparkle.shine { animation: twinkle .9s ease-in-out 2; }
+  .done .sparkle { animation: twinkle 1s ease-in-out infinite; }
+  .done .sparkle:nth-child(2n) { animation-delay: .3s; }
+  .done .sparkle:nth-child(3n) { animation-delay: .6s; }
+  @keyframes twinkle { 0%,100% { opacity: 0; transform: scale(.2) rotate(0); } 50% { opacity: 1; transform: scale(1.3) rotate(45deg); } }
+
+  #badge { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(0); opacity: 0; }
+  .done #badge { animation: badgepop .7s cubic-bezier(.3,1.7,.5,1) .3s forwards, badgespin 3s ease-in-out 1.2s infinite; }
+  @keyframes badgepop { from { transform: scale(0) rotate(-180deg); opacity: 1; } to { transform: scale(1) rotate(0); opacity: 1; } }
+  @keyframes badgespin { 0%,100% { transform: scale(1) rotate(-8deg); opacity: 1; } 50% { transform: scale(1.12) rotate(8deg); opacity: 1; } }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; width: 100%; height: 100%; }
+
+  @media (orientation: landscape) and (max-height: 600px) {
+    .bigbtn { width: 110px; height: 110px; }
+    .bigbtn svg { width: 56px; height: 56px; }
+    .topbar { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 16px; right: 16px; width: auto; }
+    .progress { height: 34px; margin: 4px 0 8px; }
+  }
+
+  /* ================= visual upgrade (shared look) ================= */
+  .bg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .app { z-index: 1; }
+  .tw { transform-box: fill-box; transform-origin: 50% 50%; animation: tw 2.6s ease-in-out infinite; }
+  .tw:nth-of-type(3n) { animation-delay: -.9s; animation-duration: 3.2s; }
+  .tw:nth-of-type(3n+1) { animation-delay: -1.7s; }
+  @keyframes tw { 0%,100% { opacity: .25; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
+  .rise { animation: rise 11s linear infinite; }
+  .rise:nth-of-type(2n) { animation-duration: 14s; animation-delay: -5s; }
+  .rise:nth-of-type(3n) { animation-duration: 9s; animation-delay: -3s; }
+  @keyframes rise { from { transform: translateY(0); opacity: 0; } 10% { opacity: .8; } 85% { opacity: .8; } to { transform: translateY(-900px); opacity: 0; } }
+  .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: plantsway 2.8s ease-in-out infinite alternate; }
+  .sway:nth-of-type(2n) { animation-duration: 3.4s; animation-delay: -1s; }
+  @keyframes plantsway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
+  /* glossy candy buttons */
+  .iconbtn { background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.55), rgba(255,255,255,.14) 55%, rgba(255,255,255,.08)); box-shadow: 0 6px 0 rgba(0,0,0,.18); }
+  .bigbtn { position: relative; box-shadow: 0 10px 0 rgba(0,0,0,.25), inset 0 -10px 0 rgba(0,0,0,.12); }
+  .bigbtn::after { content: ""; position: absolute; left: 22%; top: 12%; width: 38%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.45); transform: rotate(-25deg); pointer-events: none; }
+  .play  { background: radial-gradient(circle at 40% 30%, #9cffaa, #4cd964 45%, #1f9e43); }
+  .pause { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
+  .again { background: radial-gradient(circle at 40% 30%, #ffb3d4, #ff5fa2 45%, #d6307a); }
+  .play { animation: boing 1.3s cubic-bezier(.3,1.6,.5,1) infinite; }
+  .again { animation: boing 1.3s cubic-bezier(.3,1.6,.5,1) infinite; }
+  @keyframes boing { 0%,60%,100% { transform: scale(1); } 20% { transform: scale(1.12, .92); } 35% { transform: scale(.95, 1.07); } }
+
+  /* candy-striped progress bars */
+  .seg .fill { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.3) 0 9px, transparent 9px 18px), linear-gradient(rgba(255,255,255,.35), transparent 60%); background-size: 25.5px 25.5px, 100% 100%; }
+  .running .seg.active .fill { animation: stripes .8s linear infinite; }
+  @keyframes stripes { to { background-position: 25.5px 0, 0 0; } }
+
+  /* sunburst behind the hero on "done" */
+  .rays { opacity: 0; transition: opacity .5s; }
+  .done .rays { opacity: 1; }
+  .rays .spin { transform-box: fill-box; transform-origin: 50% 50%; }
+  .done .rays .spin { animation: raysSpin 12s linear infinite; }
+  @keyframes raysSpin { to { transform: rotate(360deg); } }
+
+  .blinker { transform-box: fill-box; transform-origin: 50% 50%; animation: blinky 4.5s infinite; }
+  @keyframes blinky { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+
+  .sunSpin { transform-box: fill-box; transform-origin: 50% 50%; animation: raysSpin 20s linear infinite; }
+  .windows rect { animation: winblink 3s ease-in-out infinite; }
+  .windows rect:nth-child(3n) { animation-delay: -1s; }
+  .windows rect:nth-child(4n) { animation-delay: -2s; animation-duration: 4s; }
+  @keyframes winblink { 0%,100% { opacity: .95; } 50% { opacity: .45; } }
+  .germBrow { transform-box: fill-box; transform-origin: 50% 50%; animation: browbob .5s ease-in-out infinite alternate; }
+  @keyframes browbob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .rise { display: none; }
+  }
+</style>
+</head>
+<body>
+<svg class="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g transform="translate(200,52) scale(.8)"><g class="sunSpin" fill="#fff3a0" opacity=".55"><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(0)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(30)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(60)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(90)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(120)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(150)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(180)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(210)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(240)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(270)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(300)"/><path d="M0,0 L-10,-75 L10,-75 Z" transform="rotate(330)"/></g>
+    <circle r="40" fill="#ffe27a" stroke="#fff" stroke-width="5"/>
+    <circle cx="-13" cy="-6" r="4" fill="#7a4a00"/><circle cx="13" cy="-6" r="4" fill="#7a4a00"/>
+    <path d="M-14,8 Q0,22 14,8" stroke="#7a4a00" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="-22" cy="8" r="6" fill="#ff9f9f" opacity=".6"/><circle cx="22" cy="8" r="6" fill="#ff9f9f" opacity=".6"/>
+  </g>
+  <path class="tw" transform="translate(30,180) scale(1.4)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/><path class="tw" transform="translate(370,190) scale(1.3)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/><path class="tw" transform="translate(60,520) scale(1)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#ffe27a"/><path class="tw" transform="translate(350,560) scale(1.1)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/><path class="tw" transform="translate(200,620) scale(0.9)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#ffe27a"/><path class="tw" transform="translate(20,640) scale(0.8)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/><path class="tw" transform="translate(385,420) scale(0.9)" d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#ffe27a"/>
+  <g><circle class="rise" cx="30" cy="830" r="10" fill="rgba(191,240,255,.2)" stroke="rgba(255,255,255,.6)" stroke-width="2.5"/><circle class="rise" cx="110" cy="890" r="6" fill="rgba(191,240,255,.2)" stroke="rgba(255,255,255,.6)" stroke-width="2.5"/><circle class="rise" cx="170" cy="850" r="13" fill="rgba(191,240,255,.2)" stroke="rgba(255,255,255,.6)" stroke-width="2.5"/><circle class="rise" cx="250" cy="920" r="8" fill="rgba(191,240,255,.2)" stroke="rgba(255,255,255,.6)" stroke-width="2.5"/><circle class="rise" cx="320" cy="870" r="12" fill="rgba(191,240,255,.2)" stroke="rgba(255,255,255,.6)" stroke-width="2.5"/><circle class="rise" cx="380" cy="840" r="7" fill="rgba(191,240,255,.2)" stroke="rgba(255,255,255,.6)" stroke-width="2.5"/></g>
+</svg>
+<div class="app ready" id="app">
+  <div class="topbar">
+    <a class="iconbtn" id="homeBtn" href="../" aria-label="Back to all timers">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24 L24 9 L40 24"/><path d="M13 21 V39 H35 V21"/></svg>
+    </a>
+    <button class="iconbtn" id="muteBtn" aria-label="Sound on or off">
+      <svg viewBox="0 0 48 48" id="soundOn"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 16c4 4 4 12 0 16M36 11c7 7 7 19 0 26" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 48 48" id="soundOff" style="display:none"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 18l12 12M43 18L31 30" stroke="#ff4d4d" stroke-width="5" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 400 500" aria-label="A superhero boy sprays silly germs off a giant smile with a water blaster">
+      <defs>
+        <clipPath id="mouthClip">
+          <path d="M44,150 C44,80 120,58 200,64 C280,58 356,80 356,150 C356,248 292,292 200,292 C108,292 44,248 44,150 Z"/>
+        </clipPath>
+        <linearGradient id="city" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b62d6"/><stop offset="1" stop-color="#2a2f8f"/></linearGradient>
+        <linearGradient id="lips" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9ab4"/><stop offset="1" stop-color="#ff4f7d"/></linearGradient>
+        <linearGradient id="capeGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5964"/><stop offset="1" stop-color="#c81d2a"/></linearGradient>
+        <g id="starShape"><path d="M0,-12 L3,-3 L12,0 L3,3 L0,12 L-3,3 L-12,0 L-3,-3 Z" fill="#fff"/></g>
+      </defs>
+
+      <g class="rays" transform="translate(200,178)"><g class="spin" fill="#fff6b0" opacity=".4"><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(0)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(30)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(60)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(90)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(120)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(150)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(180)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(210)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(240)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(270)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(300)"/><path d="M0,0 L-26,-340 L26,-340 Z" transform="rotate(330)"/><circle r="340" fill="none"/></g></g>
+      <g opacity=".55"><path d="M-10,330 A210,210 0 0 1 410,330" fill="none" stroke="#ff6b6b" stroke-width="13" transform="translate(0,0) " stroke-dasharray="none" style="transform: scale(1.0); transform-origin: 200px 330px"/><path d="M-10,330 A210,210 0 0 1 410,330" fill="none" stroke="#ffb347" stroke-width="13" transform="translate(0,0) " stroke-dasharray="none" style="transform: scale(0.935); transform-origin: 200px 330px"/><path d="M-10,330 A210,210 0 0 1 410,330" fill="none" stroke="#ffe27a" stroke-width="13" transform="translate(0,0) " stroke-dasharray="none" style="transform: scale(0.87); transform-origin: 200px 330px"/><path d="M-10,330 A210,210 0 0 1 410,330" fill="none" stroke="#4cd964" stroke-width="13" transform="translate(0,0) " stroke-dasharray="none" style="transform: scale(0.8049999999999999); transform-origin: 200px 330px"/><path d="M-10,330 A210,210 0 0 1 410,330" fill="none" stroke="#4fc3f7" stroke-width="13" transform="translate(0,0) " stroke-dasharray="none" style="transform: scale(0.74); transform-origin: 200px 330px"/><path d="M-10,330 A210,210 0 0 1 410,330" fill="none" stroke="#b06ae0" stroke-width="13" transform="translate(0,0) " stroke-dasharray="none" style="transform: scale(0.675); transform-origin: 200px 330px"/></g>
+      <!-- sky: clouds and a little city -->
+      <g class="cloud" fill="#fff" opacity=".85">
+        <ellipse cx="40" cy="330" rx="34" ry="16"/><ellipse cx="62" cy="320" rx="22" ry="16"/><ellipse cx="20" cy="336" rx="18" ry="11"/>
+      </g>
+      <g class="cloud c2" fill="#fff" opacity=".85">
+        <ellipse cx="360" cy="345" rx="32" ry="15"/><ellipse cx="338" cy="336" rx="20" ry="15"/><ellipse cx="384" cy="350" rx="16" ry="10"/>
+      </g>
+      <g class="cloud c2" fill="#fff" opacity=".7">
+        <ellipse cx="200" cy="372" rx="26" ry="12"/><ellipse cx="216" cy="364" rx="16" ry="12"/><ellipse cx="184" cy="376" rx="14" ry="8"/>
+      </g>
+      <g fill="url(#city)">
+        <rect x="-40" y="420" width="60" height="120" rx="6"/><rect x="22" y="390" width="44" height="150" rx="6"/>
+        <rect x="70" y="440" width="50" height="100" rx="6"/><rect x="280" y="430" width="52" height="110" rx="6"/>
+        <rect x="336" y="396" width="46" height="144" rx="6"/><rect x="386" y="446" width="60" height="100" rx="6"/>
+      </g>
+      <g fill="#ffe27a" class="windows">
+        <rect x="32" y="404" width="9" height="11" rx="2"/><rect x="48" y="404" width="9" height="11" rx="2"/><rect x="32" y="426" width="9" height="11" rx="2"/><rect x="48" y="448" width="9" height="11" rx="2"/>
+        <rect x="80" y="454" width="9" height="11" rx="2"/><rect x="98" y="476" width="9" height="11" rx="2"/>
+        <rect x="346" y="410" width="9" height="11" rx="2"/><rect x="362" y="432" width="9" height="11" rx="2"/><rect x="346" y="454" width="9" height="11" rx="2"/>
+        <rect x="290" y="444" width="9" height="11" rx="2"/><rect x="308" y="466" width="9" height="11" rx="2"/>
+      </g>
+
+      <!-- the giant smile -->
+      <g id="mouth">
+        <path d="M14,150 C14,52 112,26 200,36 C288,26 386,52 386,150 C386,268 302,320 200,320 C98,320 14,268 14,150 Z" fill="url(#lips)" stroke="#b8325a" stroke-width="7"/>
+        <path d="M44,150 C44,80 120,58 200,64 C280,58 356,80 356,150 C356,248 292,292 200,292 C108,292 44,248 44,150 Z" fill="#6e1230" stroke="#b8325a" stroke-width="5"/>
+        <g clip-path="url(#mouthClip)">
+          <ellipse cx="200" cy="282" rx="110" ry="40" fill="#ff8fab"/>
+          <path d="M200,252 L200,284" stroke="#e05a80" stroke-width="5" stroke-linecap="round"/>
+          <g id="teeth"></g>
+        </g>
+        <path d="M60,92 Q90,62 140,56" stroke="#ffc2d1" stroke-width="7" fill="none" stroke-linecap="round" opacity=".8"/>
+        <g id="sparkles"></g>
+      </g>
+
+      <g id="germs"></g>
+      <g id="dropLayer"></g>
+
+      <!-- gold star badge for the finish -->
+      <g transform="translate(200,178)"><g id="badge">
+        <path d="M0,-70 L20,-24 L70,-20 L32,12 L44,62 L0,36 L-44,62 L-32,12 L-70,-20 L-20,-24 Z" fill="#ffd23f" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M-20,-14 C-20,-28 -6,-26 0,-20 C6,-26 20,-28 20,-14 C20,4 14,26 8,26 C4,26 4,10 0,10 C-4,10 -4,26 -8,26 C-14,26 -20,4 -20,-14 Z" fill="#fff" stroke="#c99a00" stroke-width="3"/>
+        <circle cx="-7" cy="-8" r="2.6" fill="#222"/><circle cx="7" cy="-8" r="2.6" fill="#222"/>
+        <path d="M-6,0 Q0,6 6,0" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </g></g>
+
+      <!-- water stream -->
+      <g id="stream" style="display:none">
+        <path id="streamOuter" fill="none" stroke="#4fc3f7" stroke-width="17" stroke-linecap="round" opacity=".9"/>
+        <path id="streamInner" fill="none" stroke="#e6faff" stroke-width="6" stroke-linecap="round" stroke-dasharray="14 16"/>
+      </g>
+
+      <!-- the hero: cartoon Buddy in a cape and mask -->
+      <g id="hero" transform="translate(140,318)">
+        <!-- flappy red cape -->
+        <path fill="url(#capeGrad)" stroke="#a4161a" stroke-width="3" stroke-linejoin="round" d="M34,88 L86,88 L106,154 Q84,146 60,156 Q36,146 14,154 Z">
+          <animate attributeName="d" dur="0.9s" repeatCount="indefinite"
+            values="M34,88 L86,88 L106,154 Q84,146 60,156 Q36,146 14,154 Z;M34,88 L86,88 L112,150 Q86,160 60,150 Q34,160 8,150 Z;M34,88 L86,88 L106,154 Q84,146 60,156 Q36,146 14,154 Z"/>
+        </path>
+        <!-- legs and red boots -->
+        <rect x="40" y="128" width="17" height="28" rx="7" fill="#1f2f5c"/><rect x="63" y="128" width="17" height="28" rx="7" fill="#1f2f5c"/>
+        <path d="M34,152 h24 v8 a6,6 0 0 1 -6,6 h-18 a6,6 0 0 1 0,-12 z" fill="#e63946" stroke="#a4161a" stroke-width="2"/>
+        <path d="M62,152 h24 a6,6 0 0 1 0,12 h-18 a6,6 0 0 1 -6,-6 z" fill="#e63946" stroke="#a4161a" stroke-width="2"/>
+        <!-- navy super suit with a water-drop emblem -->
+        <rect x="30" y="84" width="60" height="52" rx="16" fill="#1f2f5c"/>
+        <rect x="30" y="122" width="60" height="8" fill="#ffd23f"/>
+        <circle cx="60" cy="106" r="12" fill="#ffd23f" stroke="#c99a00" stroke-width="2.5"/>
+        <path d="M60,96 C64,102 67,105 67,109 A7,7 0 0 1 53,109 C53,105 56,102 60,96 Z" fill="#4fc3f7" stroke="#1769aa" stroke-width="1.5"/>
+        <!-- free arm: waves when ready, fist on hip while blasting -->
+        <g id="waveArm"><path d="M37,93 L16,70" stroke="#1f2f5c" stroke-width="14" stroke-linecap="round"/><circle cx="14" cy="67" r="7.5" fill="#d9a074"/><animateTransform attributeName="transform" type="rotate" values="-20 37 93;18 37 93;-20 37 93" dur="0.7s" repeatCount="indefinite"/></g>
+        <g class="restArm"><path d="M36,92 L22,110 L32,122" stroke="#1f2f5c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="33" cy="123" r="7.5" fill="#d9a074"/></g>
+        <!-- head -->
+        <circle cx="28" cy="58" r="7" fill="#d9a074"/><circle cx="92" cy="58" r="7" fill="#d9a074"/>
+        <circle cx="60" cy="56" r="32" fill="#e3ab7e"/>
+        <!-- big wild messy hair -->
+        <path d="M27,52 C22,30 34,14 50,16 C50,6 64,4 70,12 C78,4 92,10 90,22 C100,26 98,40 93,50 C90,40 84,36 80,34 C82,42 76,44 72,36 C70,44 62,44 60,35 C56,44 48,42 50,34 C44,40 36,40 34,36 C32,44 30,48 27,52 Z" fill="#1c1714"/>
+        <path d="M56,10 C54,2 60,-2 64,2 M74,12 C80,4 86,6 86,10 M40,22 C32,14 26,20 28,24" stroke="#1c1714" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- blue hero mask with tails -->
+        <path d="M28,48 L14,40 M28,50 L16,56" stroke="#1769aa" stroke-width="5" stroke-linecap="round">
+          <animateTransform attributeName="transform" type="rotate" values="-8 28 50;8 28 50;-8 28 50" dur="0.5s" repeatCount="indefinite"/>
+        </path>
+        <path d="M28,50 C32,38 50,38 60,45 C70,38 88,38 92,50 C90,62 72,63 60,56 C48,63 30,62 28,50 Z" fill="#1769aa"/>
+        <ellipse cx="47" cy="51" rx="8" ry="7.5" fill="#fff"/><ellipse cx="73" cy="51" rx="8" ry="7.5" fill="#fff"/>
+        <g class="blinker"><circle cx="48" cy="52" r="4.6" fill="#3a2418"/><circle cx="49.5" cy="50" r="1.7" fill="#fff"/></g>
+        <g class="blinker"><circle cx="72" cy="52" r="4.6" fill="#3a2418"/><circle cx="73.5" cy="50" r="1.7" fill="#fff"/></g>
+        <path d="M38,38 Q46,33 54,37 M66,37 Q74,33 82,38" stroke="#1c1714" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="38" cy="66" r="6" fill="#ff8f8f" opacity=".45"/><circle cx="82" cy="66" r="6" fill="#ff8f8f" opacity=".45"/>
+        <!-- big grin -->
+        <path d="M44,66 Q60,86 76,66 Z" fill="#7a1430" stroke="#5a0e22" stroke-width="2" stroke-linejoin="round"/><path d="M46,67 L74,67 L72,71 L48,71 Z" fill="#fff"/>
+      </g>
+
+      <!-- blaster arm (pivots at the shoulder, aimed by the script) -->
+      <g id="cannon" transform="translate(226,410) rotate(-60)">
+        <path d="M0,0 L24,0" stroke="#1f2f5c" stroke-width="13" stroke-linecap="round"/>
+        <rect x="20" y="-11" width="38" height="22" rx="11" fill="#ffd23f" stroke="#c99a00" stroke-width="3"/>
+        <circle cx="36" cy="-15" r="10" fill="#4fc3f7" stroke="#1769aa" stroke-width="3"/>
+        <circle cx="33" cy="-18" r="3" fill="#fff"/>
+        <rect x="55" y="-7" width="15" height="14" rx="4" fill="#ff5fa2" stroke="#c2185b" stroke-width="3"/>
+        <rect x="45" y="-12" width="5" height="24" rx="2.5" fill="#4cd964"/>
+        <circle cx="28" cy="3" r="7.5" fill="#d9a074"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="progress" id="progress"></div>
+
+  <button class="bigbtn play" id="mainBtn" aria-label="Start">
+    <svg viewBox="0 0 48 48" id="icoPlay"><path d="M15 8 L40 24 L15 40 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+    <svg viewBox="0 0 48 48" id="icoPause" style="display:none"><rect x="10" y="8" width="10" height="32" rx="3" fill="#fff"/><rect x="28" y="8" width="10" height="32" rx="3" fill="#fff"/></svg>
+    <svg viewBox="0 0 48 48" id="icoAgain" style="display:none" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg>
+  </button>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+(() => {
+  // ---------- settings ----------
+  const params = new URLSearchParams(location.search);
+  const TOTAL = Math.max(8, Number(params.get('secs')) || 120) * 1000; // 2 minutes (?secs= for testing)
+  const QUAD = TOTAL / 4;
+  const GERMS_PER_QUAD = 3;
+  const QUADS = ['UL', 'UR', 'LR', 'LL']; // top-left, top-right, bottom-right, bottom-left
+  const HERO_X = { UL: 120, UR: 280, LR: 280, LL: 120 };
+  const HERO_HOME_Y = 318;
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const app = $('app');
+  const el = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+
+  // ---------- build teeth, germs, sparkles ----------
+  const TOOTH_X = i => 74 + i * 43;
+  const TOOTH_W = 40;
+  const ROW_Y = [112, 226]; // where germs sit on the top and bottom teeth
+  const teeth = $('teeth'), germsG = $('germs'), sparkles = $('sparkles');
+  const germColors = ['#9be15d', '#b06ae0', '#ff9f43', '#2ed1b5', '#ff6fb5', '#ffd23f'];
+  const germs = { UL: [], UR: [], LR: [], LL: [] };
+
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 6; i++) {
+      const x = TOOTH_X(i), cx = x + TOOTH_W / 2, cy = ROW_Y[row];
+      if (row === 0) el('rect', { x, y: 40, width: TOOTH_W, height: 98, rx: 14, fill: '#fffdf3', stroke: '#d9d2b8', 'stroke-width': 4 }, teeth);
+      else el('rect', { x, y: 200, width: TOOTH_W, height: 110, rx: 14, fill: '#fffdf3', stroke: '#d9d2b8', 'stroke-width': 4 }, teeth);
+      el('rect', { x: x + 7, y: row === 0 ? 92 : 214, width: 7, height: 26, rx: 3.5, fill: '#fff', opacity: .95 }, teeth);
+
+      const quad = (row === 0 ? 'U' : 'L') + (i < 3 ? 'L' : 'R');
+      const sp = el('g', { transform: `translate(${cx},${cy})` }, sparkles);
+      const star = el('use', { href: '#starShape', class: 'sparkle' }, sp);
+
+      const color = germColors[(i + row * 2) % germColors.length];
+      const g = el('g', { class: 'germ', transform: `translate(${cx},${cy})` }, germsG);
+      const fl = el('g', { class: 'germFloat', style: `--wx:${i < 3 ? -140 : 140}px` }, g);
+      const inner = el('g', { class: 'germInner' }, fl);
+      // fuzzy bumps + body
+      for (let k = 0; k < 9; k++) {
+        const a = k / 9 * Math.PI * 2;
+        el('circle', { cx: (Math.cos(a) * 17).toFixed(1), cy: (Math.sin(a) * 17).toFixed(1), r: 6, fill: color, stroke: '#3b1f4a', 'stroke-width': 2.5 }, inner);
+      }
+      el('circle', { r: 18, fill: color }, inner);
+      // normal face: googly eyes + tongue out
+      const nf = el('g', { class: 'normalFace' }, inner);
+      el('circle', { cx: -6, cy: -4, r: 6.5, fill: '#fff', stroke: '#3b1f4a', 'stroke-width': 1.5 }, nf);
+      el('circle', { cx: 7, cy: -5, r: 5.5, fill: '#fff', stroke: '#3b1f4a', 'stroke-width': 1.5 }, nf);
+      el('circle', { cx: -5, cy: -3, r: 3, fill: '#222' }, nf);
+      el('circle', { cx: 8, cy: -4, r: 2.6, fill: '#222' }, nf);
+      el('path', { d: 'M-8,6 Q0,12 8,6', stroke: '#3b1f4a', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, nf);
+      el('ellipse', { class: 'tongue', cx: 3, cy: 12, rx: 4, ry: 4.5, fill: '#ff6f91', stroke: '#3b1f4a', 'stroke-width': 1.5 }, nf);
+      el('path', { class: 'germBrow', d: 'M-12,-12 L-2,-10 M3,-11 L12,-14', stroke: '#3b1f4a', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, nf);
+      el('ellipse', { cx: -8, cy: -12, rx: 6, ry: 3, fill: '#fff', opacity: .35 }, inner);
+      // splashed face: squeezed-shut eyes + big "oh!" mouth
+      const hf = el('g', { class: 'hitFace' }, inner);
+      el('path', { d: 'M-11,-8 L-4,-4 L-11,0 M11,-8 L4,-4 L11,0', stroke: '#3b1f4a', 'stroke-width': 2.8, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, hf);
+      el('ellipse', { cx: 0, cy: 8, rx: 5, ry: 6, fill: '#3b1f4a' }, hf);
+      const dr = el('g', { class: 'drips', fill: '#4fc3f7', stroke: '#1769aa', 'stroke-width': 1.5 }, inner);
+      el('path', { d: 'M-14,-26 c3,4 4,6 4,8 a4,4 0 0 1 -8,0 c0,-2 1,-4 4,-8 z' }, dr);
+      el('path', { d: 'M12,-28 c3,4 4,6 4,8 a4,4 0 0 1 -8,0 c0,-2 1,-4 4,-8 z' }, dr);
+      germs[quad].push({ g, cx, cy, star });
+    }
+  }
+  // order the germs in the direction the blaster travels around the mouth
+  germs.LR.reverse(); germs.LL.reverse();
+
+  // ---------- progress bar ----------
+  const prog = $('progress');
+  const segs = QUADS.map(() => {
+    const s = document.createElement('div');
+    s.className = 'seg';
+    s.innerHTML = '<div class="fill"></div><div class="star"><svg viewBox="-13 -13 26 26"><path d="M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z" fill="#ffd23f" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>';
+    prog.appendChild(s);
+    return s;
+  });
+
+  // ---------- sound (all generated, no files) ----------
+  let ctx = null, master = null, noiseBuf = null;
+  let muted = false;
+  try { muted = localStorage.getItem('timers-muted') === '1'; } catch (e) {}
+  const VOL = 0.5;
+  // iPhones mute web-page sound when the ring/silent switch is on silent.
+  // A looping silent <audio> track (and "playback" audio where supported) lets the sound play.
+  let keepAlive = null;
+  function silentWavUrl() {
+    const rate = 8000, n = rate / 2, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    str(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  function ensureAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try {
+      if (!keepAlive) {
+        keepAlive = document.createElement('audio');
+        keepAlive.src = silentWavUrl();
+        keepAlive.loop = true;
+        keepAlive.setAttribute('playsinline', '');
+      }
+      if (keepAlive.paused) { const pr = keepAlive.play(); if (pr) pr.catch(() => {}); }
+    } catch (e) {}
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : VOL;
+      master.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state !== 'running') { const pr = ctx.resume(); if (pr) pr.catch(() => {}); }
+    try { const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch (e) {}
+  }
+  function tone(freq, start, dur, type = 'triangle', vol = 0.25, slideTo) {
+    if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, start);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, start + dur);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(master);
+    o.start(start); o.stop(start + dur + 0.05);
+  }
+  function noise(start, dur, f1, f2, vol) {
+    if (!ctx) return;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(f1, start); f.frequency.exponentialRampToValueAtTime(f2, start + dur);
+    g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(vol, start + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(start); s.stop(start + dur + 0.05);
+  }
+  const sfx = {
+    splash() { if (!ctx) return; const t = ctx.currentTime; noise(t, 0.35, 2500, 700, 0.6); tone(500, t + 0.05, 0.25, 'sine', 0.35, 1500); tone(1200, t + 0.22, 0.15, 'sine', 0.2, 2000); },
+    swoosh() { if (!ctx) return; const t = ctx.currentTime; noise(t, 0.5, 400, 3000, 0.35); [660, 880, 1320].forEach((f, i) => tone(f, t + 0.2 + i * 0.08, 0.22, 'square', 0.1)); },
+    start() { if (!ctx) return; const t = ctx.currentTime; tone(200, t, 0.5, 'sawtooth', 0.12, 900); noise(t + 0.3, 0.4, 3000, 800, 0.3); },
+    fanfare() {
+      if (!ctx) return; const t = ctx.currentTime + 0.05;
+      [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * 0.13, 0.3, 'square', 0.14));
+      [523, 659, 784, 1047].forEach(f => tone(f, t + 0.6, 1.2, 'triangle', 0.18));
+      tone(1568, t + 0.6, 1.2, 'sine', 0.08);
+      for (let i = 0; i < 6; i++) tone(400 + i * 150, t + 1.0 + i * 0.12, 0.15, 'sine', 0.2, 1600 + i * 200);
+    },
+  };
+  // heroic background march: little 16-step loop
+  const MELODY = [392, 0, 392, 523, 0, 523, 659, 0, 587, 0, 523, 0, 659, 0, 784, 0];
+  const BASS = [131, 98, 110, 98];
+  let step = 0, nextNote = 0, musicTimer = null;
+  const STEP_LEN = 60 / 140 / 2;
+  function musicTick() {
+    while (ctx && nextNote < ctx.currentTime + 0.25) {
+      const f = MELODY[step % 16];
+      if (f) tone(f, nextNote, STEP_LEN * 0.9, 'triangle', 0.09);
+      if (step % 4 === 0) tone(BASS[(step / 4) % 4], nextNote, STEP_LEN * 1.6, 'sine', 0.18);
+      if (step % 2 === 1) tone(5000, nextNote, 0.03, 'square', 0.015);
+      nextNote += STEP_LEN; step++;
+    }
+  }
+  function musicStart() { if (!ctx || musicTimer) return; nextNote = ctx.currentTime + 0.05; musicTimer = setInterval(musicTick, 60); musicTick(); }
+  function musicStop() { clearInterval(musicTimer); musicTimer = null; }
+
+  function renderMute() {
+    $('soundOn').style.display = muted ? 'none' : '';
+    $('soundOff').style.display = muted ? '' : 'none';
+    $('muteBtn').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+  $('muteBtn').addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('timers-muted', muted ? '1' : '0'); } catch (e) {}
+    if (master) master.gain.setValueAtTime(muted ? 0 : VOL, ctx.currentTime);
+    if (!muted) ensureAudio();
+    renderMute();
+  });
+  renderMute();
+
+  // ---------- keep the screen awake while brushing ----------
+  let wakeLock = null;
+  async function lockScreen() {
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+  }
+  function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+
+  // ---------- timer state ----------
+  let state = 'ready';      // ready | running | paused | done
+  let elapsedBefore = 0;
+  let runStart = 0;
+  let curQuad = -1;
+  const elapsed = () => state === 'running' ? elapsedBefore + (Date.now() - runStart) : elapsedBefore;
+
+  function setState(s) {
+    state = s;
+    app.classList.remove('ready', 'running', 'paused', 'done');
+    app.classList.add(s);
+    const btn = $('mainBtn');
+    btn.className = 'bigbtn ' + (s === 'running' ? 'pause' : s === 'done' ? 'again' : 'play');
+    $('icoPlay').style.display = (s === 'ready' || s === 'paused') ? '' : 'none';
+    $('icoPause').style.display = s === 'running' ? '' : 'none';
+    $('icoAgain').style.display = s === 'done' ? '' : 'none';
+    btn.setAttribute('aria-label', s === 'running' ? 'Pause' : s === 'done' ? 'Brush again' : 'Start');
+    $('homeBtn').classList.toggle('hidden', s === 'running');
+  }
+
+  // ---------- hero + blaster drawing (runs every frame) ----------
+  const hero = $('hero'), cannon = $('cannon');
+  let hx = 200, hy = HERO_HOME_Y, ang = -Math.PI / 3;
+  const TIP = 70; // blaster tip distance from the shoulder
+
+  function currentTarget(now) {
+    const list = germs[QUADS[curQuad]];
+    const next = list.find(o => !o.g.classList.contains('gone'));
+    const wob = Math.sin(now / 90) * 4;
+    if (next) return [next.cx + wob, next.cy + Math.cos(now / 110) * 4, next];
+    // all germs gone: sweep the corner to make it extra shiny
+    const xs = list.map(o => o.cx), lo = Math.min(...xs), hi = Math.max(...xs);
+    const f = (Math.sin(now / 400) + 1) / 2;
+    return [lo + (hi - lo) * f, list[0].cy + wob, null];
+  }
+
+  let lastDrop = 0, dash = 0, hitGerm = null;
+  function splashAt(x, y) {
+    for (let k = 0; k < 3; k++) {
+      const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 26;
+      const c = el('circle', {
+        class: 'drop', cx: x.toFixed(1), cy: y.toFixed(1), r: (3 + Math.random() * 5).toFixed(1),
+        fill: Math.random() < .5 ? '#bff0ff' : '#4fc3f7',
+        style: `--dx:${(Math.cos(a) * r).toFixed(0)}px;--dy:${(Math.sin(a) * r - 10).toFixed(0)}px`,
+      }, $('dropLayer'));
+      setTimeout(() => c.remove(), 600);
+    }
+  }
+
+  function draw(now) {
+    let tx = 200, ty = HERO_HOME_Y;
+    if ((state === 'running' || state === 'paused') && curQuad >= 0) tx = HERO_X[QUADS[curQuad]];
+    if (state === 'done') { const s = now / 1000; tx = 200 + 120 * Math.sin(s * 1.4); ty = 175 + 40 * Math.sin(s * 2.8); }
+    hx += (tx - hx) * 0.07; hy += (ty - hy) * 0.06;
+    const bob = Math.sin(now / 230) * 5;
+    const tilt = state === 'done' ? Math.cos(now / 1000 * 1.4) * 14 : 0;
+    hero.setAttribute('transform', `translate(${(hx - 60).toFixed(1)},${(hy + bob).toFixed(1)}) rotate(${tilt.toFixed(1)} 60 100)`);
+
+    const sx = hx + 26, sy = hy + bob + 92;
+    let want, target = null;
+    if (state === 'running') { target = currentTarget(now); want = Math.atan2(target[1] - sy, target[0] - sx); }
+    else if (state === 'done') want = -Math.PI / 2 + Math.sin(now / 160) * 0.25;
+    else want = -Math.PI / 3 + Math.sin(now / 500) * 0.1;
+    ang += (want - ang) * 0.2;
+    const flip = Math.cos(ang) < 0 ? -1 : 1;
+    cannon.setAttribute('transform', `translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(${(ang * 180 / Math.PI).toFixed(1)}) scale(1,${flip})`);
+
+    const stream = $('stream');
+    if (target) {
+      const px = sx + Math.cos(ang) * TIP, py = sy + Math.sin(ang) * TIP;
+      const [ex, ey] = target;
+      const mx = (px + ex) / 2, my = (py + ey) / 2;
+      const nx = -(ey - py), ny = ex - px, len = Math.hypot(nx, ny) || 1;
+      const bend = 22 * (ex < px ? -1 : 1);
+      const d = `M${px.toFixed(1)},${py.toFixed(1)} Q${(mx + nx / len * bend).toFixed(1)},${(my + ny / len * bend).toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`;
+      $('streamOuter').setAttribute('d', d);
+      $('streamInner').setAttribute('d', d);
+      dash -= 5; $('streamInner').setAttribute('stroke-dashoffset', dash);
+      stream.style.display = '';
+      if (now - lastDrop > 85) { lastDrop = now; splashAt(ex, ey); }
+      const g = target[2] && target[2].g;
+      if (g !== hitGerm) { if (hitGerm) hitGerm.classList.remove('hit'); hitGerm = g; if (g) g.classList.add('hit'); }
+    } else {
+      stream.style.display = 'none';
+      if (hitGerm && state !== 'paused') { hitGerm.classList.remove('hit'); hitGerm = null; }
+    }
+  }
+
+  // ---------- timer logic ----------
+  function tick() {
+    const t = Math.min(elapsed(), TOTAL);
+    const q = Math.min(3, Math.floor(t / QUAD));
+    if (q !== curQuad) {
+      if (curQuad >= 0) sfx.swoosh();
+      curQuad = q;
+      segs.forEach((s, i) => s.classList.toggle('active', i === q));
+    }
+    segs.forEach((s, i) => {
+      const f = Math.max(0, Math.min(1, (t - i * QUAD) / QUAD));
+      s.firstChild.style.width = (f * 100).toFixed(1) + '%';
+      s.classList.toggle('done', f >= 1);
+    });
+    QUADS.forEach((name, i) => {
+      const local = (t - i * QUAD) / QUAD;
+      germs[name].forEach((o, k) => {
+        const leaveAt = (k + 1) / (GERMS_PER_QUAD + 0.4);
+        if (local >= leaveAt && !o.g.classList.contains('gone')) {
+          o.g.classList.remove('hit');
+          o.g.classList.add('gone');
+          o.star.classList.add('shine');
+          sfx.splash();
+        }
+      });
+    });
+    if (t >= TOTAL) finish();
+  }
+
+  function loop(now) {
+    if (state === 'running') tick();
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+
+  function start() {
+    ensureAudio();
+    sfx.start();
+    resetVisuals();
+    elapsedBefore = 0;
+    resume();
+  }
+  function resume() {
+    ensureAudio();
+    runStart = Date.now();
+    setState('running');
+    musicStart();
+    lockScreen();
+  }
+  function pause() {
+    elapsedBefore = elapsed();
+    setState('paused');
+    musicStop();
+    unlockScreen();
+  }
+  function finish() {
+    elapsedBefore = TOTAL;
+    setState('done');
+    musicStop();
+    unlockScreen();
+    sfx.fanfare();
+    confetti.start();
+    segs.forEach(s => s.classList.remove('active'));
+  }
+  function resetVisuals() {
+    confetti.stop();
+    curQuad = -1;
+    QUADS.forEach(n => germs[n].forEach(o => { o.g.classList.remove('gone', 'hit'); o.star.classList.remove('shine'); }));
+    hitGerm = null;
+    segs.forEach(s => { s.classList.remove('done', 'active'); s.firstChild.style.width = '0%'; });
+  }
+
+  $('mainBtn').addEventListener('click', () => {
+    if (state === 'ready' || state === 'done') start();
+    else if (state === 'running') pause();
+    else if (state === 'paused') resume();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state === 'running') {
+      lockScreen();
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    }
+  });
+
+  // ---------- confetti ----------
+  const confetti = (() => {
+    const cv = $('confetti'), c2 = cv.getContext('2d');
+    let parts = [], running = false, until = 0;
+    const colors = ['#ff5fa2', '#ffd23f', '#4cd964', '#4fc3f7', '#ff9f1c', '#b06ae0', '#fff'];
+    function size() { const r = window.devicePixelRatio || 1; cv.width = innerWidth * r; cv.height = innerHeight * r; c2.setTransform(r, 0, 0, r, 0, 0); }
+    function add(n) {
+      for (let i = 0; i < n; i++) parts.push({
+        x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * 0.5,
+        vx: Math.random() * 4 - 2, vy: 2 + Math.random() * 4, r: 6 + Math.random() * 9,
+        a: Math.random() * 6, va: Math.random() * .3 - .15, c: colors[i % colors.length], shape: i % 3,
+      });
+    }
+    function frame() {
+      c2.clearRect(0, 0, innerWidth, innerHeight);
+      if (performance.now() < until && parts.length < 220) add(4);
+      parts.forEach(p => {
+        p.x += p.vx + Math.sin(p.a) * 1.2; p.y += p.vy; p.a += p.va;
+        c2.save(); c2.translate(p.x, p.y); c2.rotate(p.a); c2.fillStyle = p.c;
+        if (p.shape === 0) c2.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+        else if (p.shape === 1) { c2.beginPath(); c2.arc(0, 0, p.r / 2.4, 0, Math.PI * 2); c2.fill(); }
+        else { c2.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? p.r / 2.5 : p.r / 1.1, an = k * Math.PI / 5; c2.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } c2.fill(); }
+        c2.restore();
+      });
+      parts = parts.filter(p => p.y < innerHeight + 30);
+      if (running && (parts.length || performance.now() < until)) requestAnimationFrame(frame);
+      else { running = false; c2.clearRect(0, 0, innerWidth, innerHeight); }
+    }
+    addEventListener('resize', size);
+    return {
+      start() { size(); parts = []; add(120); until = performance.now() + 5000; if (!running) { running = true; requestAnimationFrame(frame); } },
+      stop() { running = false; parts = []; c2.clearRect(0, 0, cv.width, cv.height); },
+    };
+  })();
+
+  setState('ready');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
