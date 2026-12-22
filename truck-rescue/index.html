@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7fd3ff">
 <title>Pup Truck Rescue</title>
-<meta name="claude:search" content="A clean-up-your-room adventure for young kids that only moves while the child is tidying. Prop the phone or iPad up facing the room: the front camera watches for movement (on the device, nothing recorded or sent). While the child picks up, a rescue puppy drives a red rescue truck through town, past a playground, a car wash full of bubbles and a windmill hill, collecting golden bones, to rescue a baby turtle stuck on a rock in a pond, ending in a confetti party. If the child stops tidying, the truck stops, the pup dozes off and a big picture of a toy going into a toy box appears until tidying starts again. Pick 2, 5, 10 or 15 minutes with big picture buttons. Spoken cues in English or Spanish, mute button, works as a plain timer with the camera off.">
+<meta name="claude:search" content="A clean-up-your-room adventure for young kids. While the child picks up, a rescue puppy drives a red rescue truck through town, past a playground, a car wash full of bubbles and a windmill hill, collecting golden bones, to rescue a baby turtle stuck on a rock in a pond, ending in a confetti party. If the child stops tidying, a grown-up taps stop: the truck stops, the pup dozes off and a big picture of a toy going into a toy box appears until they tap play again. Pick 2, 5, 10 or 15 minutes with big picture buttons. Spoken cues in English or Spanish, mute button.">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -42,28 +42,11 @@
   .gotStar { animation: gotStar .6s cubic-bezier(.3,1.8,.5,1); transform-box: fill-box; transform-origin: center; }
   @keyframes gotStar { from { transform: scale(2.2) rotate(-90deg); } to { transform: scale(1) rotate(0); } }
 
-  /* ---- the camera mirror bubble ---- */
-  #mirrorWrap { position: fixed; z-index: 7; left: 50%; top: calc(env(safe-area-inset-top) + 8px); width: 78px; height: 78px; margin-left: -39px;
-    border-radius: 50%; overflow: hidden; border: 5px solid #fff; background: #223; box-shadow: 0 0 0 0 rgba(76,217,100,0), 0 6px 0 rgba(0,0,0,.22);
-    transition: left .7s cubic-bezier(.4,0,.2,1), top .7s cubic-bezier(.4,0,.2,1), width .7s cubic-bezier(.4,0,.2,1), height .7s cubic-bezier(.4,0,.2,1), margin .7s cubic-bezier(.4,0,.2,1), box-shadow .25s, border-color .25s; pointer-events: none; }
-  @media (max-width: 520px) { #mirrorWrap { left: 142px; } }
-  #mirrorWrap.big { left: 50%; width: min(70vw, 52vh, 360px); height: min(70vw, 52vh, 360px); margin-left: calc(min(70vw, 52vh, 360px) / -2); top: 18vh; border-width: 10px; }
-  #mirrorWrap video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
-  #mirrorWrap.moving { border-color: #6dff8a; box-shadow: 0 0 0 7px rgba(109,255,138,.55), 0 6px 0 rgba(0,0,0,.22); }
-  #mirrorWrap.still { border-color: #fff; }
-  #mirrorWrap[hidden] { display: none; }
-  #camOff { position: absolute; inset: 0; display: grid; place-items: center; }
-  #camOff svg { width: 60%; height: 60%; }
-  .camon #camOff { display: none; }
-  #count { position: fixed; z-index: 8; left: 0; right: 0; top: calc(18vh + min(70vw, 52vh, 360px) + 24px); display: none; justify-content: center; gap: 22px; }
-  .getready #count { display: flex; }
-  #count i { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 5px solid rgba(0,0,0,.15); transition: transform .3s, opacity .3s; }
-  #count i.off { transform: scale(.3); opacity: .3; }
-
   /* ---- "keep going!" nudge when the kid stops ---- */
   #nudge { position: absolute; left: 50%; top: 50%; width: min(56vw, 40vh, 300px); height: min(56vw, 40vh, 300px); transform: translate(-50%, -62%) scale(0);
     transition: transform .45s cubic-bezier(.3,1.6,.5,1); }
   .stopped #nudge { transform: translate(-50%, -62%) scale(1); }
+  #nudge { pointer-events: auto; cursor: pointer; }
   @media (orientation: portrait) { #nudge { top: 38%; } }
   #nudge svg { width: 100%; height: 100%; overflow: visible; }
   .stopped #nudge .act { animation: act .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
@@ -83,9 +66,7 @@
   .pause { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
   .again { background: radial-gradient(circle at 40% 30%, #ffe9a8, #f5b942 45%, #c98a12); animation: boing 2s cubic-bezier(.3,1.6,.5,1) infinite; }
   @keyframes boing { 0%,60%,100% { transform: scale(1); } 20% { transform: scale(1.12, .92); } 35% { transform: scale(.95, 1.07); } }
-  .running .bigbtn, .paused .bigbtn, .getready .bigbtn { width: 92px; height: 92px; border-width: 6px; }
   .running .bigbtn svg, .paused .bigbtn svg { width: 44px; height: 44px; }
-  .getready .controls { visibility: hidden; }
   .smallbtn { width: 84px !important; height: 84px !important; border-width: 6px; background: radial-gradient(circle at 40% 30%, #ffb3c7, #ff5f8f 45%, #d63a6a); }
   .smallbtn svg { width: 40px !important; height: 40px !important; }
   #backBtn { display: none; }
@@ -122,10 +103,6 @@
   #sheet .chips button { font: inherit; font-size: 15px; border: 3px solid #d7cff5; background: #f4f1ff; color: #33265c; border-radius: 999px; padding: 9px 12px; min-height: 46px; cursor: pointer; }
   #sheet .chips button.on { background: #6c3df0; border-color: #6c3df0; color: #fff; }
   #sheet .note { font-size: 14px; line-height: 1.4; color: #6a5f8f; margin: 10px 0 0; }
-  #meter { position: relative; height: 22px; border-radius: 11px; background: #eee8ff; overflow: hidden; margin: 4px 0 2px; border: 3px solid #d7cff5; }
-  #meterFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #b9b0d9; transition: width .1s; }
-  #meterFill.on { background: #4cd964; }
-  #meterLine { position: absolute; top: -2px; bottom: -2px; width: 4px; background: #6c3df0; }
   #sheetX { position: absolute; right: -14px; top: -14px; width: 60px; height: 60px; }
   #sheetX svg { width: 30px; height: 30px; }
   .drift { animation: drift 60s linear infinite; }
@@ -244,12 +221,6 @@
 </svg>
 
 <canvas id="confetti"></canvas>
-<div id="mirrorWrap" aria-hidden="true">
-  <video id="cam" playsinline muted autoplay></video>
-  <div id="camOff"><svg viewBox="0 0 48 48"><rect x="6" y="14" width="26" height="22" rx="5" fill="#fff"/><path d="M32 21 L42 15 V35 L32 29 Z" fill="#fff"/></svg></div>
-</div>
-<div id="count"><i></i><i></i><i></i></div>
-
 <div class="ui" id="app">
   <div class="topbar">
     <a class="iconbtn" id="homeBtn" href="../" aria-label="Back to all timers">
@@ -306,10 +277,7 @@
     </button>
     <div class="row"><span>Voice</span><div class="chips" id="voiceChips"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="off">Off</button></div></div>
     
-    <div class="row"><span>Camera</span><div class="chips" id="camChips"><button data-c="on">Watch for moving</button><button data-c="off">Off</button></div></div>
-    <div class="row"><span>Moving needed</span><div class="chips" id="sensChips"><button data-s="1">A little</button><button data-s="2">Some</button><button data-s="3">Lots</button></div></div>
-    <div id="meter"><div id="meterFill"></div><div id="meterLine"></div></div>
-    <p class="note">Prop the phone or iPad up where it can see most of the room. The truck only drives while the camera sees your child moving, and it waits a few seconds before stopping, so trips to a shelf or toy box are fine. The camera picture stays on this device: nothing is recorded or sent. The bar above shows how much movement the camera sees right now; when it passes the purple line, the adventure moves. With the camera off, it runs like a normal timer.</p>
+    <p class="note">The truck drives to the rescue while your child tidies. Only tidying time counts. When your child stops, tap the pause button: the hero takes a nap and a picture reminds them what to do. Tap play (or the picture) to keep going.</p>
   </div>
 </div>
 
@@ -319,7 +287,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
 </script>
 <script>
 (() => {
-  const CFG = {"prefsKey": "adventure-clean-prefs", "defaultSecs": 300, "graceMs": 4500, "marks": 7, "markIcon": "<g transform=\"rotate(-20) scale(1.1)\"><path d=\"M-10,-3 H10 A5,5 0 1 1 13,-8 A5,5 0 1 1 15,3 A5,5 0 1 1 10,3 H-10 A5,5 0 1 1 -15,3 A5,5 0 1 1 -13,-8 A5,5 0 1 1 -10,-3 Z\" fill=\"#ffd23f\" stroke=\"#c98a12\" stroke-width=\"2\" stroke-linejoin=\"round\"/></g>", "cues": [{"at": 0.5, "key": "half"}, {"at": 0.86, "key": "near"}], "heroSound": "honk", "picker": [2, 5, 10, 15], "extraSounds": [{ name: 'honk', make: ({ makeBuf, addTone }) => { const b = makeBuf(0.6); [0, 0.25].forEach(t => { addTone(b, 392, t, 0.18, 'square', 0.25, 392, 0.3); addTone(b, 494, t, 0.18, 'square', 0.2, 494, 0.3); }); return b; } }]};
+  const CFG = {"prefsKey": "adventure-clean-prefs", "defaultSecs": 300, "marks": 7, "markIcon": "<g transform=\"rotate(-20) scale(1.1)\"><path d=\"M-10,-3 H10 A5,5 0 1 1 13,-8 A5,5 0 1 1 15,3 A5,5 0 1 1 10,3 H-10 A5,5 0 1 1 -15,3 A5,5 0 1 1 -13,-8 A5,5 0 1 1 -10,-3 Z\" fill=\"#ffd23f\" stroke=\"#c98a12\" stroke-width=\"2\" stroke-linejoin=\"round\"/></g>", "cues": [{"at": 0.5, "key": "half"}, {"at": 0.86, "key": "near"}], "heroSound": "honk", "picker": [2, 5, 10, 15], "extraSounds": [{ name: 'honk', make: ({ makeBuf, addTone }) => { const b = makeBuf(0.6); [0, 0.25].forEach(t => { addTone(b, 392, t, 0.18, 'square', 0.25, 392, 0.3); addTone(b, 494, t, 0.18, 'square', 0.2, 494, 0.3); }); return b; } }]};
   const params = new URLSearchParams(location.search);
   const NS = 'http://www.w3.org/2000/svg';
   const $ = id => document.getElementById(id);
@@ -333,7 +301,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   const app = document.body;
 
   // ---------- settings ----------
-  let prefs = { voice: 'en', secs: CFG.defaultSecs, cam: 'on', sens: 2 };
+  let prefs = { voice: 'en', secs: CFG.defaultSecs };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(CFG.prefsKey)) || {}); } catch (e) {}
   const savePrefs = () => { try { localStorage.setItem(CFG.prefsKey, JSON.stringify(prefs)); } catch (e) {} };
   const SPEED = Math.max(0.25, Number(params.get('speed')) || 1); // ?speed=20 for quick testing
@@ -511,71 +479,6 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   });
   renderMute();
 
-  // ---------- the camera: is the kid moving? ----------
-  // Shrinks each camera picture to 48x36 dots and counts how many dots changed since the last look.
-  // Nothing is saved or sent anywhere.
-  const SENS = { 1: 0.012, 2: 0.03, 3: 0.06 }; // share of the picture that must change
-  const motion = (() => {
-    const video = $('cam'), cv = document.createElement('canvas');
-    cv.width = 48; cv.height = 36;
-    const cx = cv.getContext('2d', { willReadFrequently: true });
-    let stream = null, prev = null, level = 0, timer = 0, lastMove = -1e9, starting = null;
-    const forced = params.get('move'); // test hook: ?move=1 or ?move=0
-    function sample() {
-      if (!stream || video.readyState < 2) return;
-      try { cx.drawImage(video, 0, 0, 48, 36); } catch (e) { return; }
-      const d = cx.getImageData(0, 0, 48, 36).data, n = 48 * 36, g = new Uint8Array(n);
-      let changed = 0;
-      for (let i = 0; i < n; i++) {
-        g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8;
-        if (prev && Math.abs(g[i] - prev[i]) > 18) changed++;
-      }
-      const frac = prev ? changed / n : 0;
-      prev = g;
-      level = level * 0.5 + frac * 0.5;
-      if (level > SENS[prefs.sens]) lastMove = performance.now();
-      meter();
-    }
-    async function start() {
-      if (stream) return true;
-      if (starting) return starting;
-      starting = (async () => {
-        try {
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
-          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
-          video.srcObject = stream;
-          try { await video.play(); } catch (e) {}
-          prev = null; level = 0;
-          clearInterval(timer); timer = setInterval(sample, 100);
-          app.classList.add('camon');
-          return true;
-        } catch (e) { stream = null; return false; }
-        finally { starting = null; }
-      })();
-      return starting;
-    }
-    function stop() {
-      clearInterval(timer); timer = 0;
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      stream = null; prev = null; level = 0; video.srcObject = null;
-      app.classList.remove('camon');
-      meter();
-    }
-    function meter() {
-      const thr = SENS[prefs.sens], full = 0.12;
-      $('meterFill').style.width = (clamp(level / full, 0, 1) * 100).toFixed(1) + '%';
-      $('meterFill').classList.toggle('on', level > thr);
-      $('meterLine').style.left = (thr / full * 100).toFixed(1) + '%';
-    }
-    return {
-      start, stop, meter,
-      get on() { return !!stream || forced !== null; },
-      lastMove() { if (forced === '1') return performance.now(); if (forced === '0') return -1e9; return lastMove; },
-      bump() { lastMove = performance.now(); },
-      level: () => level,
-    };
-  })();
-
   // ---------- keep the screen awake ----------
   let wakeLock = null;
   async function lockScreen() {
@@ -583,8 +486,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
   function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && (state === 'running' || state === 'getready')) pause();
-    if (document.hidden) motion.stop();
+    if (document.hidden && state === 'running') pause(true);
   });
 
   // ---------- the scene ----------
@@ -803,88 +705,46 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
 
   // ---------- the adventure clock ----------
-  // "progress" only grows while the camera sees movement (or always, with the camera off).
-  let state = 'ready', total = CFG.defaultSecs * 1000, progress = 0, lastNow = 0, speed = 0, stopped = false;
-  let stoppedAt = 0, stopSays = 0, nextSay = 0, cueDone = {}, camMode = false, goTimer = 0;
+  // The grown-up starts and stops it. While stopped, the hero naps and a picture shows what to do.
+  let state = 'ready', total = CFG.defaultSecs * 1000, progress = 0, lastNow = 0, speed = 0, stopped = false, cueDone = {};
   function view() { return { d: clamp(progress / total, 0, 1), speed, state, stopped, now: performance.now(), secs: total * SPEED / 1000 }; }
   function setState(s) {
     state = s;
-    app.classList.remove('ready', 'getready', 'running', 'paused', 'done');
+    app.classList.remove('ready', 'running', 'paused', 'done');
     app.classList.add(s);
+    stopped = s === 'paused';
+    app.classList.toggle('stopped', stopped);
     $('icoPlay').style.display = s === 'ready' || s === 'paused' ? '' : 'none';
-    $('icoPause').style.display = s === 'running' || s === 'getready' ? '' : 'none';
+    $('icoPause').style.display = s === 'running' ? '' : 'none';
     $('icoAgain').style.display = s === 'done' ? '' : 'none';
-    $('mainBtn').className = 'bigbtn ' + (s === 'running' || s === 'getready' ? 'pause' : s === 'done' ? 'again' : 'play');
-    $('mainBtn').setAttribute('aria-label', s === 'running' ? 'Pause' : s === 'done' ? 'Again' : s === 'paused' ? 'Keep going' : 'Start');
-    if (s !== 'running') setStopped(false, true);
+    $('mainBtn').className = 'bigbtn ' + (s === 'running' ? 'pause' : s === 'done' ? 'again' : 'play');
+    $('mainBtn').setAttribute('aria-label', s === 'running' ? 'Stop' : s === 'done' ? 'Again' : s === 'paused' ? 'Keep going' : 'Start');
   }
-  function setStopped(on, quiet) {
-    if (on === stopped) return;
-    stopped = on;
-    app.classList.toggle('stopped', on);
-    if (quiet) return;
-    const now = performance.now();
-    if (on) {
-      stoppedAt = now; stopSays = 0; nextSay = now + 700;
-      music(false); play(SND.stop);
-    } else {
-      play(SND.go);
-      if (now - stoppedAt > 2500) setTimeout(() => { if (state === 'running' && !stopped) say('go'); }, 250);
-      music(true);
-    }
-  }
-  function mirrorBig(on) { $('mirrorWrap').classList.toggle('big', on); }
-  async function begin() {
+  function clearMarks() { marks.forEach(m => { m.got = false; m.off.style.display = ''; m.on.style.display = 'none'; }); }
+  function begin() {
     ensureAudio();
     total = (CFG.picker ? total : Math.max(10, prefs.secs) * 1000) / SPEED;
     progress = 0; speed = 0; cueDone = {};
-    marks.forEach(m => { m.got = false; m.off.style.display = ''; m.on.style.display = 'none'; });
-    SCENE.reset();
-    confetti.stop();
+    clearMarks(); SCENE.reset(); confetti.stop();
     lockScreen();
-    camMode = false;
-    if (prefs.cam === 'on' || params.get('move') !== null) {
-      setState('getready');
-      mirrorBig(true);
-      camMode = (await motion.start()) || params.get('move') !== null;
-      if (state !== 'getready') return;
-      if (camMode) {
-        // three dots count down while the kid sees themself in the big mirror
-        const dots = Array.from(document.querySelectorAll('#count i'));
-        dots.forEach(d => d.classList.remove('off'));
-        play(SND.tick);
-        for (let i = 0; i < 3; i++) {
-          await new Promise(r => { goTimer = setTimeout(r, 900 / Math.min(SPEED, 3)); });
-          if (state !== 'getready') return;
-          dots[i].classList.add('off'); if (i < 2) play(SND.tick);
-        }
-      }
-      mirrorBig(false);
-    }
-    $('mirrorWrap').hidden = !camMode;
-    motion.bump();
     lastNow = performance.now();
     setState('running');
     play(SND.start);
     music(true);
     say('start');
   }
-  function pause() {
-    clearTimeout(goTimer);
-    if (state === 'getready') { mirrorBig(false); setState('ready'); motion.stop(); return; }
+  function pause(quiet) {
     setState('paused'); music(false); hush(); unlockScreen();
+    if (!quiet) { play(SND.stop); setTimeout(() => { if (state === 'paused') say('stop'); }, 600); }
   }
   function resume() {
-    ensureAudio(); lastNow = performance.now(); motion.bump();
-    if (camMode && !motion.on) motion.start();
+    ensureAudio(); lastNow = performance.now();
     setState('running'); music(true); lockScreen();
+    play(SND.go); setTimeout(() => { if (state === 'running') say('go'); }, 250);
   }
   function reset() {
-    clearTimeout(goTimer);
-    progress = 0; speed = 0; confetti.stop(); stopLive(); hush(); motion.stop(); mirrorBig(false);
-    $('mirrorWrap').hidden = false;
-    marks.forEach(m => { m.got = false; m.off.style.display = ''; m.on.style.display = 'none'; });
-    SCENE.reset();
+    progress = 0; speed = 0; confetti.stop(); stopLive(); hush();
+    clearMarks(); SCENE.reset();
     setState('ready');
     drawTrail(0);
     SCENE.frame(view());
@@ -893,8 +753,6 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     progress = total; speed = 0;
     marks.forEach(m => { if (!m.got) { m.got = true; m.off.style.display = 'none'; m.on.style.display = ''; SCENE.collect && SCENE.collect(m.at); } });
     setState('done');
-    motion.stop();
-    $('mirrorWrap').hidden = true;
     music(false); hush();
     play(SND.fanfare);
     SCENE.finish();
@@ -905,23 +763,18 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
   $('mainBtn').addEventListener('click', () => {
     if (state === 'ready') begin();
-    else if (state === 'running' || state === 'getready') pause();
+    else if (state === 'running') pause();
     else if (state === 'paused') resume();
     else reset();
   });
+  $('nudge').addEventListener('click', () => { if (state === 'paused') resume(); });
   $('backBtn').addEventListener('click', reset);
 
   function frame(now) {
     const dt = Math.min(100, now - lastNow); lastNow = now;
     if (state === 'running') {
-      const moving = !camMode || now - motion.lastMove() < CFG.graceMs;
-      setStopped(!moving);
-      speed += ((moving ? 1 : 0) - speed) * Math.min(1, dt / 280);
-      if (speed < 0.01) speed = 0;
+      speed += (1 - speed) * Math.min(1, dt / 280);
       progress += dt * speed;
-      $('mirrorWrap').classList.toggle('moving', now - motion.lastMove() < 400);
-      // spoken nudges while stopped: once soon after stopping, then gently every 14 s (3 times at most)
-      if (stopped && now > nextSay && stopSays < 3) { say('stop'); stopSays++; nextSay = now + 14000; }
       const d = progress / total;
       marks.forEach(m => {
         if (!m.got && d >= m.at) {
@@ -934,8 +787,9 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
       CFG.cues.forEach(c => { if (!cueDone[c.key] && d >= c.at) { cueDone[c.key] = true; setTimeout(() => { if (state === 'running') say(c.key); }, 500); SCENE.cue && SCENE.cue(c.key); } });
       if (progress >= total) finish();
       else drawTrail(d);
-    } else if (state === 'paused' || state === 'getready') {
+    } else if (state === 'paused') {
       speed += (0 - speed) * Math.min(1, dt / 200);
+      if (speed < 0.01) speed = 0;
     }
     SCENE.frame(view());
     requestAnimationFrame(frame);
@@ -965,28 +819,13 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   function renderChips() {
     document.querySelectorAll('#voiceChips button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs.voice));
     document.querySelectorAll('#timeChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.s) === prefs.secs));
-    document.querySelectorAll('#camChips button').forEach(b => b.classList.toggle('on', b.dataset.c === prefs.cam));
-    document.querySelectorAll('#sensChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.s) === prefs.sens));
-    motion.meter();
   }
-  let sheetCam = false;
-  $('gearBtn').addEventListener('click', () => {
-    if (state === 'running' || state === 'getready') pause();
-    renderChips(); $('sheet').hidden = false;
-    // show the live movement bar while settings are open
-    if (prefs.cam === 'on' && !motion.on) { sheetCam = true; motion.start(); }
-  });
-  function closeSheet() { $('sheet').hidden = true; if (sheetCam && state !== 'paused') motion.stop(); sheetCam = false; }
+  $('gearBtn').addEventListener('click', () => { if (state === 'running') pause(true); renderChips(); $('sheet').hidden = false; });
+  const closeSheet = () => { $('sheet').hidden = true; };
   $('sheetX').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
   $('voiceChips').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; prefs.voice = v; savePrefs(); renderChips(); if (v !== 'off') say('start'); });
   if ($('timeChips')) $('timeChips').addEventListener('click', e => { const s = Number(e.target.dataset.s); if (!s) return; prefs.secs = s; savePrefs(); renderChips(); if (state !== 'running') reset(); });
-  $('camChips').addEventListener('click', e => {
-    const c = e.target.dataset.c; if (!c) return; prefs.cam = c; savePrefs(); renderChips();
-    if (c === 'off') { motion.stop(); camMode = false; $('mirrorWrap').hidden = state !== 'ready'; }
-    else { sheetCam = state !== 'paused'; motion.start().then(ok => { if (ok && state === 'paused') camMode = true; }); }
-  });
-  $('sensChips').addEventListener('click', e => { const s = Number(e.target.dataset.s); if (!s) return; prefs.sens = s; savePrefs(); renderChips(); });
 
   // ---------- confetti ----------
   const confetti = (() => {
@@ -1028,16 +867,15 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
 
   layout();
   reset();
-  // test hooks: ?t=0.4 jumps 40% along; ?stopped=1 shows the "keep going" nudge; ?done=1 shows the ending
+  // test hooks: ?t=0.4 jumps 40% along; ?stopped=1 shows the stopped picture; ?done=1 shows the ending
   const T0 = Number(params.get('t')) || 0;
   if (params.get('done')) { setTimeout(finish, 50); }
   else if (T0 || params.get('stopped')) {
-    progress = T0 * total; camMode = true; $('mirrorWrap').hidden = false;
+    progress = T0 * total;
     marks.forEach(m => { if (T0 >= m.at) { m.got = true; m.off.style.display = 'none'; m.on.style.display = ''; SCENE.collect && SCENE.collect(m.at); } });
     CFG.cues.forEach(c => { if (T0 >= c.at) cueDone[c.key] = true; });
-    setState(params.get('still') ? 'paused' : 'running');
-    if (params.get('stopped')) { setStopped(true, true); }
-    else speed = 1;
+    setState(params.get('stopped') ? 'paused' : 'running');
+    if (state === 'running') speed = 1;
     drawTrail(T0);
   }
   requestAnimationFrame(t => { lastNow = t; frame(t); });
