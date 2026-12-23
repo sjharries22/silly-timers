@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7fd3ff">
 <title>Snappy's Toy Gobble</title>
-<meta name="claude:search" content="A toy cleanup timer for young kids. Pick how long with big picture buttons (2, 5, 10 or 15 minutes). Toys are scattered on a rug, and as time passes they hop one by one into the mouth of Snappy, a hungry friendly crocodile toy box, while a cartoon boy dances and a bouncy cleanup song plays. A shrinking pie clock shows the time left. When the last toy is gobbled there is a dance party with confetti and a fanfare. Picture-only, with a mute button.">
+<meta name="claude:search" content="A toy cleanup game for young kids. A grown-up enters how many toys need picking up (1 to 50) and that many toys appear on a playroom rug. Each time the child puts one away, tap the big check and a toy hops into the mouth of Snappy, a hungry friendly crocodile toy box, while a cartoon boy dances and a bouncy cleanup song plays. A shrinking pie shows the toys left. When the last toy is gobbled there is a dance party with confetti and a fanfare. No clock, no reading needed, with a mute button.">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -57,26 +57,48 @@
   .pause { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
   .again { background: radial-gradient(circle at 40% 30%, #ffe9a8, #f5b942 45%, #c98a12); animation: boing 2s cubic-bezier(.3,1.6,.5,1) infinite; }
   @keyframes boing { 0%,60%,100% { transform: scale(1); } 20% { transform: scale(1.12, .92); } 35% { transform: scale(.95, 1.07); } }
-  .smallbtn { width: 92px; height: 92px; border-width: 6px; background: radial-gradient(circle at 40% 30%, #ffb3c7, #ff5f8f 45%, #d63a6a); }
-  .smallbtn svg { width: 44px; height: 44px; }
-  .ready .controls { display: none; }
-  #backBtn { display: none; }
-  .paused #backBtn { display: grid; }
-
-  /* ---- picture buttons to pick how long ---- */
-  .picker { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
-  .ready .picker { display: flex; }
-  .picks { display: grid; grid-template-columns: repeat(2, auto); gap: 22px; padding: 22px; border-radius: 40px;
-    background: rgba(255,255,255,.55); box-shadow: 0 10px 0 rgba(20,60,120,.18); }
-  .pick { width: min(36vw, 200px); height: min(36vw, 200px); border-radius: 50%; border: 7px solid #fff; padding: 0; cursor: pointer;
-    background: var(--c); box-shadow: 0 9px 0 rgba(0,0,0,.2), inset 0 -9px 0 rgba(0,0,0,.12); position: relative; }
-  .pick svg { width: 100%; height: 100%; display: block; }
-  .pick:active { transform: translateY(6px); box-shadow: 0 3px 0 rgba(0,0,0,.2); }
-  .pick:nth-child(1) { animation: wob 2.4s ease-in-out infinite; }
-  .pick:nth-child(2) { animation: wob 2.4s .3s ease-in-out infinite; }
-  .pick:nth-child(3) { animation: wob 2.4s .6s ease-in-out infinite; }
-  .pick:nth-child(4) { animation: wob 2.4s .9s ease-in-out infinite; }
-  @keyframes wob { 0%,70%,100% { rotate: 0deg; } 80% { rotate: -6deg; } 90% { rotate: 6deg; } }
+/* COUNTCSS start */
+  /* ---- count timers: pick how many toys, then one big tap for each toy picked up ---- */
+  .counting .controls { display: none; }
+  .counting.done .controls { display: flex; }
+  .howmany, .counter { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); display: none; justify-content: center; align-items: center; }
+  .ready .howmany { display: flex; }
+  .running .counter { display: flex; gap: min(22px, 4vw); }
+  .howmany .panel { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 14px; padding: 14px; width: min(350px, 94vw);
+    border-radius: 38px; background: rgba(255,255,255,.72); box-shadow: 0 8px 0 rgba(0,0,0,.15); }
+  .stepbtn { width: 84px; height: 84px; border-radius: 50%; border: 6px solid #fff; padding: 0; display: grid; place-items: center; cursor: pointer; touch-action: none;
+    background: radial-gradient(circle at 40% 30%, #9be7ff, #36a9e1 55%, #1d7fbf); box-shadow: 0 7px 0 rgba(0,0,0,.2); }
+  .stepbtn:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .stepbtn svg { width: 44px; height: 44px; }
+  #countIn { pointer-events: auto; width: 112px; height: 84px; border: 5px solid #cfe3f2; border-radius: 26px; background: #fff; color: #2a3550; text-align: center; padding: 0; margin: 0;
+    font: 900 54px/1 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-user-select: text; user-select: text; -webkit-appearance: none; appearance: none; }
+  #countIn:focus { outline: none; border-color: #36a9e1; }
+  #goBtn { width: 100%; height: 84px; border-radius: 42px; animation: none; }
+  #goBtn::after { left: 8%; width: 20%; }
+  #goBtn svg { width: 50px; height: 50px; }
+  #checkBtn { width: 150px; height: 150px; }
+  #checkBtn svg { width: 92px; height: 92px; }
+  #left { position: absolute; right: -14px; top: -14px; min-width: 60px; height: 60px; padding: 0 8px; border-radius: 30px; background: #fff; color: #2a3550; border: 5px solid #ffd23f; z-index: 1;
+    font: 900 32px/50px -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  .counter .side { width: 76px; height: 76px; border-width: 5px; box-shadow: 0 6px 0 rgba(0,0,0,.2); font: 900 32px/1 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  .counter .side svg { width: 36px; height: 36px; }
+  #undoBtn { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
+  #undoBtn:disabled { opacity: .35; }
+  #restartBtn { background: radial-gradient(circle at 40% 30%, #c9d4e6, #8fa3c2 45%, #6b7f9e); }
+  #restartBtn.sure { background: radial-gradient(circle at 40% 30%, #ff9a9a, #ff4d4d 45%, #c22a2a); animation: sure .3s ease-in-out infinite alternate; }
+  @keyframes sure { from { rotate: -10deg; } to { rotate: 10deg; } }
+  @media (min-width: 700px) and (min-height: 561px) {
+    .howmany .panel { width: auto; flex-wrap: nowrap; }
+    #goBtn { width: 170px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    .howmany .panel { width: auto; flex-wrap: nowrap; padding: 10px; gap: 12px; }
+    .stepbtn, #countIn, #goBtn { height: 70px; } .stepbtn { width: 70px; } #countIn { width: 96px; font-size: 44px; } #goBtn { width: 130px; }
+    .running .counter { left: auto; right: calc(env(safe-area-inset-right) + 12px); width: 148px; flex-wrap: wrap; gap: 14px 12px; }
+    #checkBtn { width: 124px; height: 124px; order: -1; } #checkBtn svg { width: 76px; height: 76px; }
+    .counter .side { width: 66px; height: 66px; font-size: 27px; }
+  }
+/* COUNTCSS end */
 
   /* ---- world bits ---- */
   .blink { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 4s infinite; }
@@ -85,7 +107,7 @@
   .drift.slow { animation-duration: 70s; }
   @keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
   #kidInner, #snapDance, #tail { transform-box: view-box; }
-  .ready #kidInner, .paused #kidInner { animation: bop .9s ease-in-out infinite alternate; }
+  .ready #kidInner { animation: bop .9s ease-in-out infinite alternate; }
   .running #kidInner { animation: bop .25s ease-in-out infinite alternate; }
   .done #kidInner { animation: kidjump .8s ease-in-out infinite; }
   @keyframes bop { from { transform: translateY(0) scale(1, 1); } to { transform: translateY(-5px) scale(.98, 1.02); } }
@@ -114,7 +136,6 @@
   @keyframes crumb { from { transform: translate(0,0) scale(.3) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(160deg); opacity: 0; } }
   .toy .wig { transform-box: fill-box; transform-origin: 50% 100%; }
   .toy.hop .sh { display: none; }
-  .ready .toy .wig, .paused .toy .wig { animation: none; }
   .running .toy .wig { animation: toyWig 1.4s ease-in-out infinite; animation-delay: var(--d); }
   @keyframes toyWig { 0%,80%,100% { transform: rotate(0) translateY(0); } 87% { transform: rotate(-8deg) translateY(-6px); } 94% { transform: rotate(8deg) translateY(-3px); } }
 
@@ -122,23 +143,16 @@
     .controls { left: auto; right: calc(env(safe-area-inset-right) + 14px); top: 0; bottom: 0; flex-direction: column; gap: 14px; }
     .bigbtn { width: 116px; height: 116px; }
     .bigbtn svg { width: 58px; height: 58px; }
-    .smallbtn { width: 80px; height: 80px; }
     .iconbtn { width: 72px; height: 72px; }
     .iconbtn svg { width: 40px; height: 40px; }
     #pie { width: 86px; height: 86px; }
-    .picks { grid-template-columns: repeat(4, auto); gap: 16px; padding: 16px; }
-    .pick { width: min(19vw, 26vh + 30px, 150px); height: min(19vw, 26vh + 30px, 150px); }
-    .picker { padding-top: 70px; }
-  }
-  @media (min-width: 700px) and (min-height: 700px) {
-    .picks { grid-template-columns: repeat(4, auto); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .drift, .play, .again, .pick, .lights .spin { animation: none !important; }
+    .drift, .play, .again, .lights .spin { animation: none !important; }
   }
 </style>
 </head>
-<body class="ready">
+<body class="ready counting">
 <svg id="world" aria-label="Snappy the crocodile gobbling up toys">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc8ff"/><stop offset="1" stop-color="#c8efff"/></linearGradient>
@@ -234,12 +248,11 @@
     <a class="iconbtn" id="homeBtn" href="../" aria-label="Back to all timers">
       <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24 L24 9 L40 24"/><path d="M13 21 V39 H35 V21"/></svg>
     </a>
-    <svg id="pie" viewBox="-55 -55 110 110" aria-label="Time left">
+    <svg id="pie" viewBox="-55 -55 110 110" aria-label="Toys left">
       <g id="pieFace">
         <circle r="50" fill="#fff"/>
         <circle r="42" fill="#e6f6ff"/>
         <path id="pieWedge" fill="#ff6b3d"/>
-        <g id="pieTicks" stroke="#9bb8cc" stroke-width="3" stroke-linecap="round"></g>
         <circle r="6" fill="#fff" stroke="#ff6b3d" stroke-width="3"/>
       </g>
       <g id="pieStar"><circle r="50" fill="#fff"/><use href="#starPath" transform="scale(1.9)" fill="#ffd23f" stroke="#f0a020" stroke-width="2.5" stroke-linejoin="round"/></g>
@@ -249,15 +262,22 @@
       <svg viewBox="0 0 48 48" id="soundOff" style="display:none"><path d="M6 18h8l11-9v30l-11-9H6z" fill="#fff"/><path d="M31 18l12 12M43 18L31 30" stroke="#ff4d4d" stroke-width="5" stroke-linecap="round"/></svg>
     </button>
   </div>
-  <div class="picker"><div class="picks" id="picks"></div></div>
+<!-- COUNTHTML start -->
+  <div class="howmany"><div class="panel">
+    <button class="stepbtn" id="minusBtn" aria-label="One less toy"><svg viewBox="0 0 48 48"><path d="M10 24H38" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
+    <input id="countIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="How many toys to pick up">
+    <button class="stepbtn" id="plusBtn" aria-label="One more toy"><svg viewBox="0 0 48 48"><path d="M10 24H38M24 10V38" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
+    <button class="bigbtn play" id="goBtn" aria-label="Start"><svg viewBox="0 0 48 48"><path d="M15 8 L40 24 L15 40 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></button>
+  </div></div>
+  <div class="counter">
+    <button class="bigbtn side" id="restartBtn" aria-label="Start over"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg></button>
+    <button class="bigbtn play" id="checkBtn" aria-label="Picked one up"><span id="left"></span><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 26 L20 37 L40 12"/></svg></button>
+    <button class="bigbtn side" id="undoBtn" aria-label="Take one back">&minus;1</button>
+  </div>
+<!-- COUNTHTML end -->
   <div class="controls">
-    <button class="bigbtn smallbtn" id="backBtn" aria-label="Pick a different length">
+    <button class="bigbtn again" id="mainBtn" aria-label="Again">
       <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg>
-    </button>
-    <button class="bigbtn pause" id="mainBtn" aria-label="Pause">
-      <svg viewBox="0 0 48 48" id="icoPlay" style="display:none"><path d="M15 8 L40 24 L15 40 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
-      <svg viewBox="0 0 48 48" id="icoPause"><rect x="10" y="8" width="10" height="32" rx="3" fill="#fff"/><rect x="28" y="8" width="10" height="32" rx="3" fill="#fff"/></svg>
-      <svg viewBox="0 0 48 48" id="icoAgain" style="display:none" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg>
     </button>
   </div>
 </div>
@@ -267,14 +287,6 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
 </script>
 <script>
 (() => {
-  // ---------- settings ----------
-  const params = new URLSearchParams(location.search);
-  const SPEED = Math.max(0.25, Number(params.get('speed')) || 1); // ?speed=20 for quick testing
-  // The four length choices, in minutes. ?min=7 swaps the last one for any length you like.
-  const CUSTOM = Number(params.get('min'));
-  const LENGTHS = [2, 5, 10, CUSTOM > 0 && CUSTOM <= 60 ? CUSTOM : 15];
-  const PICK_COLORS = ['#4cd964', '#36a9e1', '#ff9f1c', '#c56cf0'];
-  const NTOYS = 12;
   const HOP = 1000; // how long a toy takes to fly into Snappy's mouth (ms)
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -288,7 +300,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = f => 0.5 - Math.cos(Math.PI * clamp(f, 0, 1)) / 2;
 
-  // ---------- pie clock drawing (used for the picker buttons and the top clock) ----------
+  // ---------- pie clock drawing (toys left) ----------
   function wedge(frac, r) {
     frac = clamp(frac, 0, 1);
     if (frac >= 0.9999) return `M0,${-r} A${r},${r} 0 1 1 -0.01,${-r} Z`;
@@ -296,27 +308,6 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     const a = frac * Math.PI * 2, x = Math.sin(a) * r, y = -Math.cos(a) * r;
     return `M0,0 L0,${-r} A${r},${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${x.toFixed(2)},${y.toFixed(2)} Z`;
   }
-  const ticks = $('pieTicks');
-  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; el('line', { x1: Math.sin(a) * 36, y1: -Math.cos(a) * 36, x2: Math.sin(a) * 41, y2: -Math.cos(a) * 41 }, ticks); }
-
-  // Picture buttons: each shows a clock with a bigger slice for a longer cleanup, plus the minutes.
-  const picks = $('picks');
-  LENGTHS.forEach((m, i) => {
-    const b = document.createElement('button');
-    b.className = 'pick';
-    b.style.setProperty('--c', PICK_COLORS[i]);
-    b.setAttribute('aria-label', `${m} minutes`);
-    const frac = Math.min(1, m / 15);
-    b.innerHTML = `<svg viewBox="-60 -60 120 120">
-      <circle r="44" fill="#fff"/>
-      <path d="${wedge(frac, 38)}" fill="${PICK_COLORS[i]}" opacity=".85"/>
-      <circle r="44" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="3"/>
-      <text x="0" y="14" text-anchor="middle" font-size="${m >= 10 ? 44 : 50}" font-weight="900" fill="#fff" stroke="#2a3550" stroke-width="7" paint-order="stroke" stroke-linejoin="round" font-family="-apple-system, system-ui, sans-serif">${m}</text>
-    </svg>`;
-    b.addEventListener('click', () => start(m));
-    picks.appendChild(b);
-  });
-
   // ---------- the toys ----------
   // Each toy is drawn around (0,0) about 80 units across, sitting on y = 34.
   const TOY_ART = [
@@ -345,19 +336,25 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     // spinning top
     `<path d="M-30,-4 C-30,-20 30,-20 30,-4 L0,32 Z" fill="#ff5fa2" stroke="#c42a72" stroke-width="4" stroke-linejoin="round"/><path d="M-30,-4 L30,-4" stroke="#fff" stroke-width="5"/><path d="M-22,-14 L22,-14" stroke="#ffd23f" stroke-width="5"/><rect x="-4" y="-34" width="8" height="18" rx="3" fill="#c9a26b"/>`,
   ];
-  // order the toys hop in (mixes up the spots so it doesn't eat row by row)
-  const ORDER = [5, 0, 10, 3, 8, 1, 11, 6, 2, 9, 4, 7];
+  // One toy on the rug for each toy to pick up. They hop in from mixed-up spots, not row by row.
   const toyLayer = $('toys');
-  const toys = TOY_ART.map((art, i) => {
-    const g = el('g', { class: 'toy' }, toyLayer);
-    const w = el('g', { class: 'wig', style: `--d:${(i * 0.37) % 1.4}s` }, g);
-    w.innerHTML = art;
-    g.insertAdjacentHTML('afterbegin', '<ellipse class="sh" cy="35" rx="36" ry="8" fill="#7a3a10" opacity=".2"/>');
-    return { g, home: { x: 0, y: 0 }, rot: 0, state: 'home', t0: 0 };
-  });
+  let toys = [], order = [];
+  function setToys(n) {
+    toyLayer.innerHTML = '';
+    toys = Array.from({ length: n }, (_, i) => {
+      const g = el('g', { class: 'toy' }, toyLayer);
+      const w = el('g', { class: 'wig', style: `--d:${(i * 0.37) % 1.4}s` }, g);
+      w.innerHTML = TOY_ART[i % TOY_ART.length];
+      g.insertAdjacentHTML('afterbegin', '<ellipse class="sh" cy="35" rx="36" ry="8" fill="#7a3a10" opacity=".2"/>');
+      return { g, home: { x: 0, y: 0 }, rot: 0, state: 'home', t0: 0 };
+    });
+    const mix = i => { const v = Math.sin((i + 1) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    order = toys.map((_, i) => i).sort((a, b) => mix(a) - mix(b));
+    placeToys();
+  }
 
   // ---------- layout ----------
-  let W = 0, H = 0, K = 1, KT = 1, mouth = { x: 0, y: 0 }, snapPos = { x: 0, y: 0 };
+  let W = 0, H = 0, K = 1, KT = 1, mouth = { x: 0, y: 0 }, snapPos = { x: 0, y: 0 }, floorArea = null;
   const world = $('world');
   function layout() {
     W = innerWidth; H = innerHeight;
@@ -380,24 +377,29 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     $('kid').setAttribute('transform', `translate(${(10 + Math.max(0, kidRoom - 125 * KA) * 0.3).toFixed(1)},${(bottom - 168 * KA).toFixed(1)}) scale(${KA.toFixed(4)})`);
     mouth = { x: snapPos.x - 150 * K, y: snapPos.y - 62 * K };
 
-    // spread the toys over the floor above them
-    const tTop = top + 20, tBottom = snapPos.y - 205 * K;
-    const cols = right / Math.max(80, tBottom - tTop) > 3 ? 6 : 4, rows = NTOYS / cols;
-    const cw = (right - 20) / cols, ch = (tBottom - tTop) / rows;
-    KT = clamp(Math.min(cw, ch) / 95, 0.35, 1.4);
-    toys.forEach((t, i) => {
-      const c = i % cols, r = Math.floor(i / cols);
-      const jx = Math.sin(i * 12.9898) * 0.18, jy = Math.cos(i * 78.233) * 0.12;
-      t.home = { x: 10 + cw * (c + 0.5 + jx), y: tTop + ch * (r + 0.55 + jy) };
-      t.rot = Math.sin(i * 4.1) * 14;
-      if (t.state === 'home') placeToy(t, t.home.x, t.home.y, t.rot, 1);
-    });
+    floorArea = { top: top + 20, bottom: snapPos.y - 205 * K, right };
+    placeToys();
     $('lights').innerHTML = '';
     ['#ff5fa2', '#ffd23f', '#4fc3f7', '#4cd964'].forEach((c, i) => {
       const cx = right * (0.15 + i * 0.23);
       const g = el('g', { opacity: 0.35 }, $('lights'));
       el('path', { d: `M${cx},0 L${cx - 90},${bottom} L${cx + 90},${bottom} Z`, fill: c }, g);
       el('animateTransform', { attributeName: 'transform', type: 'rotate', values: `-18 ${cx} 0;18 ${cx} 0;-18 ${cx} 0`, dur: `${2 + i * 0.4}s`, repeatCount: 'indefinite' }, g);
+    });
+  }
+  // Spread the toys over the floor above Snappy, as big as will fit.
+  function placeToys() {
+    const { top, bottom, right } = floorArea, n = toys.length, w = right - 20, h = bottom - top;
+    let cols = 1, cell = 0;
+    for (let c = 1; c <= n; c++) { const k = Math.min(w / c, h / Math.ceil(n / c)); if (k > cell + 0.01) { cell = k; cols = c; } }
+    const rows = Math.ceil(n / cols), cw = w / cols, ch = h / rows;
+    KT = clamp(cell / 95, 0.3, 1.4);
+    toys.forEach((t, i) => {
+      const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, c = i % cols + (cols - inRow) / 2;
+      const jx = Math.sin(i * 12.9898) * 0.16, jy = Math.cos(i * 78.233) * 0.1;
+      t.home = { x: 10 + cw * (c + 0.5 + jx), y: top + ch * (r + 0.55 + jy) };
+      t.rot = Math.sin(i * 4.1) * 14;
+      if (t.state === 'home') placeToy(t, t.home.x, t.home.y, t.rot, 1);
     });
   }
   function drawPlayroom(floorY, right, bottom) {
@@ -433,6 +435,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
   addEventListener('resize', layout);
   layout();
+  setToys(10);
 
   // ---------- sound (all generated in code, no files) ----------
   // Same approach as the breathing timers: every sound is drawn into a small WAV file and played
@@ -548,41 +551,115 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
   }
   function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && state === 'running') lockScreen(); });
+  document.addEventListener('visibilitychange', () => {
+    if (state !== 'running') return;
+    if (document.hidden) music(false); else { lockScreen(); music(true); }
+  });
 
-  // ---------- timer ----------
-  let state = 'ready', total = 0, elapsed = 0, lastNow = 0, eaten = 0, chompAt = -1e9;
-  const app = document.body;
+/* COUNTJS start */
+  // ---------- counting toys ----------
+  // The grown-up says how many toys there are, then taps the big check for each one picked up.
+  // on.preview(n): number changed on the start screen. on.start(n, done): go (done > 0 when picking up where they left off).
+  // on.change(done, n): one more or one less. on.reset(): back to the start screen.
+  const MAXTOYS = 50;
+  function makeCounter(key, on) {
+    const input = $('countIn'), restart = $('restartBtn');
+    const STALE = 4 * 3600000; // a half-done cleanup is kept this long if the page gets closed
+    let n = 10, done = 0, going = false, lastTap = -1e9, sureTimer = 0;
+    let saved = null; // read now, before anything on the page saves over it
+    try { saved = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+    const save = () => { try { localStorage.setItem(key, JSON.stringify({ n, done, going, at: Date.now() })); } catch (e) {} };
+    const show = () => { $('left').textContent = n - done; $('undoBtn').disabled = !done || done >= n; };
+    const calm = () => { clearTimeout(sureTimer); restart.classList.remove('sure'); restart.setAttribute('aria-label', 'Start over'); };
+    function setN(v) { n = Math.max(1, Math.min(MAXTOYS, v || 1)); input.value = n; on.preview(n); }
+
+    // plus and minus: tap for one, hold to count quickly
+    [['minusBtn', -1], ['plusBtn', 1]].forEach(([id, d]) => {
+      const b = $(id); let wait = 0, rep = 0, held = false;
+      const stop = () => { clearTimeout(wait); clearInterval(rep); };
+      b.addEventListener('pointerdown', () => { stop(); held = false; wait = setTimeout(() => { held = true; rep = setInterval(() => setN(n + d), 110); }, 450); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));
+      b.addEventListener('contextmenu', e => e.preventDefault());
+      b.addEventListener('click', () => { if (!held) setN(n + d); held = false; });
+    });
+    // or tap the number and type it
+    input.addEventListener('focus', () => setTimeout(() => input.select(), 0));
+    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); const v = parseInt(input.value, 10); if (v) { n = Math.min(MAXTOYS, v); on.preview(n); } });
+    input.addEventListener('blur', () => { setN(n); scrollTo(0, 0); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+
+    function go(from) { going = true; done = from; calm(); show(); save(); on.start(n, done); }
+    $('goBtn').addEventListener('click', () => { input.blur(); go(0); });
+    $('checkBtn').addEventListener('click', () => {
+      const now = performance.now();
+      if (!going || done >= n || now - lastTap < 350) return; // ignores an accidental double tap
+      lastTap = now; done++; calm(); show(); save(); on.change(done, n);
+    });
+    $('undoBtn').addEventListener('click', () => { if (!going || !done || done >= n) return; done--; calm(); show(); save(); on.change(done, n); });
+    // starting over takes two taps, so one stray tap can't lose the count
+    restart.addEventListener('click', () => {
+      if (!restart.classList.contains('sure')) { restart.classList.add('sure'); restart.setAttribute('aria-label', 'Tap again to start over'); sureTimer = setTimeout(calm, 3000); return; }
+      on.reset();
+    });
+    return {
+      finished() { going = false; save(); },
+      ready() { going = false; done = 0; calm(); save(); setN(n); },
+      restore() {
+        const s = saved;
+        const ok = s && s.n >= 1 && s.n <= MAXTOYS;
+        if (ok) n = Math.floor(s.n);
+        const resume = ok && s.going && s.done > 0 && s.done < n && Date.now() - s.at < STALE;
+        setN(n);
+        if (resume) go(Math.floor(s.done));
+      },
+    };
+  }
+/* COUNTJS end */
+
+  // ---------- the cleanup ----------
+  // No clock: each tap on the big check sends one toy into Snappy's mouth.
+  let state = 'ready', picked = 0, eaten = 0, chompAt = -1e9;
   function setState(s) {
     state = s;
-    app.className = s;
-    $('icoPlay').style.display = s === 'paused' ? '' : 'none';
-    $('icoPause').style.display = s === 'running' ? '' : 'none';
-    $('icoAgain').style.display = s === 'done' ? '' : 'none';
-    $('mainBtn').className = 'bigbtn ' + (s === 'running' ? 'pause' : s === 'done' ? 'again' : 'play');
-    $('mainBtn').setAttribute('aria-label', s === 'running' ? 'Pause' : s === 'done' ? 'Again' : 'Keep going');
+    document.body.classList.remove('ready', 'running', 'done');
+    document.body.classList.add(s);
   }
-  function resetToys() {
-    eaten = 0;
-    toys.forEach(t => { t.state = 'home'; t.g.classList.remove('hop'); t.g.style.display = ''; placeToy(t, t.home.x, t.home.y, t.rot, 1); });
-    $('belly').removeAttribute('transform');
+  function growBelly() {
+    const k = eaten / toys.length * 12;
+    $('belly').setAttribute('transform', `translate(40,-4) scale(${(1 + k * 0.03).toFixed(3)},${(1 + k * 0.045).toFixed(3)}) translate(-40,4)`);
   }
-  function start(minutes) {
-    ensureAudio();
-    total = minutes * 60000 / SPEED;
-    elapsed = 0; lastNow = performance.now();
-    resetToys();
-    setState('running');
-    play(SND.start);
-    music(true);
-    lockScreen();
-  }
-  $('mainBtn').addEventListener('click', () => {
-    if (state === 'running') { setState('paused'); music(false); unlockScreen(); }
-    else if (state === 'paused') { ensureAudio(); lastNow = performance.now(); setState('running'); music(true); lockScreen(); }
-    else if (state === 'done') { confetti.stop(); stopLive(); resetToys(); setState('ready'); drawPie(1); }
+  function sendHome(t) { t.state = 'home'; t.g.classList.remove('hop'); t.g.style.display = ''; placeToy(t, t.home.x, t.home.y, t.rot, 1); }
+  function swallow(t) { t.state = 'eaten'; t.g.style.display = 'none'; eaten++; growBelly(); }
+  const counter = makeCounter('toy-cleanup-count', {
+    preview(n) { if (state === 'ready' && n !== toys.length) setToys(n); },
+    start(n, done) {
+      ensureAudio();
+      if (n !== toys.length) setToys(n);
+      picked = done; eaten = 0; toys.forEach(sendHome); growBelly();
+      order.slice(0, done).forEach(i => swallow(toys[i]));
+      drawPie(1 - done / n);
+      setState('running');
+      if (!done) play(SND.start);
+      music(true);
+      lockScreen();
+    },
+    change(done, n) {
+      const more = done > picked, t = toys[order[more ? picked : done]];
+      picked = done;
+      if (!musicOn) music(true);
+      if (more) { t.state = 'hop'; t.t0 = performance.now(); t.g.classList.add('hop'); toyLayer.appendChild(t.g); play(SND.boing); }
+      else { if (t.state === 'eaten') eaten--; sendHome(t); growBelly(); play(SND.beep); }
+      drawPie(1 - done / n);
+    },
+    reset() { toReady(); },
   });
-  $('backBtn').addEventListener('click', () => { music(false); resetToys(); setState('ready'); drawPie(1); });
+  function toReady() {
+    confetti.stop(); stopLive(); musicOn = false; unlockScreen();
+    picked = eaten = 0; toys.forEach(sendHome); growBelly();
+    setState('ready'); drawPie(1);
+    counter.ready();
+  }
+  $('mainBtn').addEventListener('click', toReady);
 
   function drawPie(frac) { $('pieWedge').setAttribute('d', wedge(frac, 40)); }
   function crumbs(x, y) {
@@ -597,6 +674,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
   function finish() {
     setState('done');
+    counter.finished();
     music(false);
     play(SND.fanfare);
     confetti.start();
@@ -604,31 +682,17 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
 
   function loop(now) {
-    const dt = Math.min(now - lastNow, 60000); lastNow = now;
-    if (state === 'running') elapsed += dt;
-    const per = total / NTOYS;
     let hopping = null;
-    if (state === 'running' || state === 'paused') {
-      ORDER.forEach((ti, k) => {
-        const t = toys[ti];
-        if (t.state === 'eaten') return;
-        const arrive = (k + 1) * per, hopStart = arrive - Math.min(HOP, per * 0.8);
-        if (elapsed < hopStart) return;
-        const p = (elapsed - hopStart) / (arrive - hopStart);
-        if (p >= 1) {
-          t.state = 'eaten'; t.g.style.display = 'none'; eaten++;
-          $('belly').setAttribute('transform', `translate(40,-4) scale(${(1 + eaten * 0.03).toFixed(3)},${(1 + eaten * 0.045).toFixed(3)}) translate(-40,4)`);
-          if (p < 1.5) { chompAt = now; play(SND.nom); crumbs(mouth.x, mouth.y); }
-          return;
-        }
-        if (t.state === 'home') { t.state = 'hop'; t.g.classList.add('hop'); play(SND.boing); }
-        hopping = p;
-        // fly in a big arc into Snappy's mouth, spinning and shrinking
-        const e = ease(p), x = t.home.x + (mouth.x - t.home.x) * e;
-        const y = t.home.y + (mouth.y - t.home.y) * e - Math.sin(Math.PI * p) * (120 + 80 * K);
-        placeToy(t, x, y, t.rot + p * 360, 1 - 0.55 * e);
-      });
-    }
+    toys.forEach(t => {
+      if (t.state !== 'hop') return;
+      const p = Math.max(0, now - t.t0) / HOP;
+      if (p >= 1) { swallow(t); chompAt = now; play(SND.nom); crumbs(mouth.x, mouth.y); return; }
+      hopping = Math.max(hopping || 0, p);
+      // fly in a big arc into Snappy's mouth, spinning and shrinking
+      const e = ease(p), x = t.home.x + (mouth.x - t.home.x) * e;
+      const y = t.home.y + (mouth.y - t.home.y) * e - Math.sin(Math.PI * p) * (120 + 80 * K);
+      placeToy(t, x, y, t.rot + p * 360, 1 - 0.55 * e);
+    });
     // Snappy's jaw: gently open while waiting, wide open when a toy is coming, snaps shut and munches
     let jaw = 10 + 3 * Math.sin(now / 400);
     if (hopping !== null) jaw = 10 + 28 * ease(hopping * 1.4);
@@ -639,16 +703,13 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     // googly eyes look at the toy that's coming next (or wiggle around at the party)
     let look = { x: mouth.x - 200, y: mouth.y - 200 };
     if (state === 'done') look = { x: mouth.x + Math.cos(now / 200) * 300, y: mouth.y + Math.sin(now / 200) * 300 };
-    else if (state !== 'ready') { const next = ORDER.map(i => toys[i]).find(t => t.state !== 'eaten'); if (next) { const m = next.g.transform.baseVal.consolidate(); if (m) look = { x: m.matrix.e, y: m.matrix.f }; } }
+    else if (state !== 'ready') { const next = toys.find(t => t.state === 'hop') || toys[order[picked]]; if (next) { const m = next.g.transform.baseVal.consolidate(); if (m) look = { x: m.matrix.e, y: m.matrix.f }; } }
     [['pupilL', -82, -142], ['pupilR', -36, -150]].forEach(([id, ex, ey]) => {
       const gx = snapPos.x + ex * K, gy = snapPos.y + ey * K;
       const a = Math.atan2(look.y - gy, look.x - gx);
       $(id).setAttribute('cx', (Math.cos(a) * 11).toFixed(1)); $(id).setAttribute('cy', (Math.sin(a) * 11).toFixed(1));
     });
-    if (state === 'running' || state === 'paused') {
-      drawPie(1 - elapsed / total);
-      if (elapsed >= total && eaten >= NTOYS) finish();
-    }
+    if (state === 'running' && eaten >= toys.length) finish();
     requestAnimationFrame(loop);
   }
 
@@ -687,9 +748,9 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     };
   })();
 
-  setState('ready');
   drawPie(1);
-  requestAnimationFrame(t => { lastNow = t; loop(t); });
+  counter.restore();
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>

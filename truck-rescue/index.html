@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7fd3ff">
 <title>Pup Truck Rescue</title>
-<meta name="claude:search" content="A clean-up-your-room adventure for young kids. While the child picks up, a rescue puppy drives a red rescue truck through town, past a playground, a car wash full of bubbles and a windmill hill, collecting golden bones, to rescue a baby turtle stuck on a rock in a pond, ending in a confetti party. If the child stops tidying, a grown-up taps stop: the truck stops, the pup dozes off and a big picture of a toy going into a toy box appears until they tap play again. Pick 2, 5, 10 or 15 minutes with big picture buttons. Spoken cues in English or Spanish, mute button.">
+<meta name="claude:search" content="A clean-up-your-room adventure for young kids. While the child picks up, a rescue puppy drives a red rescue truck through town, past a playground, a car wash full of bubbles and a windmill hill, collecting golden bones, to rescue a baby turtle stuck on a rock in a pond, ending in a confetti party. A grown-up enters how many toys there are (1 to 50) and taps a big check for each one picked up; every tap drives the truck one step closer. No clock. Spoken cues in English or Spanish, mute button.">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -21,7 +21,7 @@
   #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #confetti { position: fixed; inset: 0; pointer-events: none; width: 100%; height: 100%; z-index: 6; }
   .ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-  .ui button, .ui a, .ui .pick { pointer-events: auto; }
+  .ui button, .ui a { pointer-events: auto; }
 
   .topbar { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start;
     padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) 0 calc(env(safe-area-inset-left) + 14px); }
@@ -72,24 +72,8 @@
   #backBtn { display: none; }
   .paused #backBtn { display: grid; }
 
-  /* ---- picture buttons to pick how long (clean-up) ---- */
-  .picker { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 16px); display: none; justify-content: center; }
-  .haspicker.ready .picker { display: flex; }
-  .haspicker.ready .controls { display: none; }
-  .picks { display: flex; gap: 14px; padding: 14px; border-radius: 36px; background: rgba(255,255,255,.55); box-shadow: 0 8px 0 rgba(0,0,0,.15); }
-  .pick { width: min(20vw, 112px); height: min(20vw, 112px); border-radius: 50%; border: 6px solid #fff; padding: 0; cursor: pointer;
-    background: var(--c); box-shadow: 0 7px 0 rgba(0,0,0,.2), inset 0 -7px 0 rgba(0,0,0,.12); }
-  .pick svg { width: 100%; height: 100%; display: block; }
-  .pick:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
-  .pick:nth-child(2) { animation-delay: .3s; } .pick:nth-child(3) { animation-delay: .6s; } .pick:nth-child(4) { animation-delay: .9s; }
-  .pick { animation: wob 2.4s ease-in-out infinite; }
-  @keyframes wob { 0%,70%,100% { rotate: 0deg; } 80% { rotate: -6deg; } 90% { rotate: 6deg; } }
-
   @media (orientation: landscape) and (max-height: 560px) {
     .controls { left: auto; right: calc(env(safe-area-inset-right) + 12px); top: 0; bottom: 0; flex-direction: column; gap: 12px; }
-    .picker { left: auto; right: calc(env(safe-area-inset-right) + 10px); top: 0; bottom: 0; align-items: center; }
-    .picks { flex-direction: column; padding: 10px; gap: 8px; }
-    .pick { width: min(19vh, 92px); height: min(19vh, 92px); }
     #trail { top: calc(env(safe-area-inset-top) + 86px); width: min(60vw, 520px); }
     .iconbtn { width: 64px; height: 64px; }
   }
@@ -105,6 +89,46 @@
   #sheet .note { font-size: 14px; line-height: 1.4; color: #6a5f8f; margin: 10px 0 0; }
   #sheetX { position: absolute; right: -14px; top: -14px; width: 60px; height: 60px; }
   #sheetX svg { width: 30px; height: 30px; }
+  /* ---- count timers: pick how many toys, then one big tap for each toy picked up ---- */
+  .counting .controls { display: none; }
+  .counting.done .controls { display: flex; }
+  .howmany, .counter { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); display: none; justify-content: center; align-items: center; }
+  .ready .howmany { display: flex; }
+  .running .counter { display: flex; gap: min(22px, 4vw); }
+  .howmany .panel { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 14px; padding: 14px; width: min(350px, 94vw);
+    border-radius: 38px; background: rgba(255,255,255,.72); box-shadow: 0 8px 0 rgba(0,0,0,.15); }
+  .stepbtn { width: 84px; height: 84px; border-radius: 50%; border: 6px solid #fff; padding: 0; display: grid; place-items: center; cursor: pointer; touch-action: none;
+    background: radial-gradient(circle at 40% 30%, #9be7ff, #36a9e1 55%, #1d7fbf); box-shadow: 0 7px 0 rgba(0,0,0,.2); }
+  .stepbtn:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .stepbtn svg { width: 44px; height: 44px; }
+  #countIn { pointer-events: auto; width: 112px; height: 84px; border: 5px solid #cfe3f2; border-radius: 26px; background: #fff; color: #2a3550; text-align: center; padding: 0; margin: 0;
+    font: 900 54px/1 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-user-select: text; user-select: text; -webkit-appearance: none; appearance: none; }
+  #countIn:focus { outline: none; border-color: #36a9e1; }
+  #goBtn { width: 100%; height: 84px; border-radius: 42px; animation: none; }
+  #goBtn::after { left: 8%; width: 20%; }
+  #goBtn svg { width: 50px; height: 50px; }
+  #checkBtn { width: 150px; height: 150px; }
+  #checkBtn svg { width: 92px; height: 92px; }
+  #left { position: absolute; right: -14px; top: -14px; min-width: 60px; height: 60px; padding: 0 8px; border-radius: 30px; background: #fff; color: #2a3550; border: 5px solid #ffd23f; z-index: 1;
+    font: 900 32px/50px -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  .counter .side { width: 76px; height: 76px; border-width: 5px; box-shadow: 0 6px 0 rgba(0,0,0,.2); font: 900 32px/1 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  .counter .side svg { width: 36px; height: 36px; }
+  #undoBtn { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
+  #undoBtn:disabled { opacity: .35; }
+  #restartBtn { background: radial-gradient(circle at 40% 30%, #c9d4e6, #8fa3c2 45%, #6b7f9e); }
+  #restartBtn.sure { background: radial-gradient(circle at 40% 30%, #ff9a9a, #ff4d4d 45%, #c22a2a); animation: sure .3s ease-in-out infinite alternate; }
+  @keyframes sure { from { rotate: -10deg; } to { rotate: 10deg; } }
+  @media (min-width: 700px) and (min-height: 561px) {
+    .howmany .panel { width: auto; flex-wrap: nowrap; }
+    #goBtn { width: 170px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    .howmany .panel { width: auto; flex-wrap: nowrap; padding: 10px; gap: 12px; }
+    .stepbtn, #countIn, #goBtn { height: 70px; } .stepbtn { width: 70px; } #countIn { width: 96px; font-size: 44px; } #goBtn { width: 130px; }
+    .running .counter { left: auto; right: calc(env(safe-area-inset-right) + 12px); width: 148px; flex-wrap: wrap; gap: 14px 12px; }
+    #checkBtn { width: 124px; height: 124px; order: -1; } #checkBtn svg { width: 76px; height: 76px; }
+    .counter .side { width: 66px; height: 66px; font-size: 27px; }
+  }
   .drift { animation: drift 60s linear infinite; }
   .drift.slow { animation-duration: 90s; }
   @keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
@@ -258,14 +282,19 @@
       <circle cx="-70" cy="128" r="12"/><circle cx="-46" cy="100" r="18"/>
       <path d="M-90,-40 C-140,-40 -150,40 -100,52 C-96,96 -20,104 0,80 C30,110 110,96 104,48 C150,40 146,-40 100,-44 C100,-100 30,-118 0,-84 C-30,-120 -100,-100 -90,-40 Z"/>
     </g>
-    <g transform="translate(2,-4)"><g transform="translate(0,40)"><path d="M-70,-20 H70 L60,60 Q58,70 48,70 H-48 Q-58,70 -60,60 Z" fill="#36a9e1" stroke="#1d6fa0" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M-78,-30 H78 V-14 H-78 Z" fill="#4fc3f7" stroke="#1d6fa0" stroke-width="5" stroke-linejoin="round"/>
-          <circle cx="-22" cy="20" r="7" fill="#1d3a5a"/><circle cx="22" cy="20" r="7" fill="#1d3a5a"/><path d="M-18,38 Q0,52 18,38" stroke="#1d3a5a" stroke-width="5" fill="none" stroke-linecap="round"/></g>
-          <g class="act"><g transform="translate(0,-60)"><rect x="-30" y="-30" width="60" height="60" rx="10" fill="#ffd23f" stroke="#c98a12" stroke-width="5"/><path d="M0,-16 L4.5,-5 L16,-4.6 L7,3 L10,15 L0,8.6 L-10,15 L-7,3 L-16,-4.6 L-4.5,-5 Z" fill="#ff5fa2"/></g>
-          <path d="M-40,-110 Q-60,-80 -50,-50 M40,-110 Q60,-80 50,-50" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".9"/>
-          <path d="M0,-6 V14 M-10,4 L0,16 L10,4" stroke="#ff5fa2" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+    <g transform="translate(2,-4)"></g>
   </svg></div>
-  <div class="picker"><div class="picks" id="picks"></div></div>
+  <div class="howmany"><div class="panel">
+    <button class="stepbtn" id="minusBtn" aria-label="One less toy"><svg viewBox="0 0 48 48"><path d="M10 24H38" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
+    <input id="countIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="How many toys to pick up">
+    <button class="stepbtn" id="plusBtn" aria-label="One more toy"><svg viewBox="0 0 48 48"><path d="M10 24H38M24 10V38" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
+    <button class="bigbtn play" id="goBtn" aria-label="Start"><svg viewBox="0 0 48 48"><path d="M15 8 L40 24 L15 40 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></button>
+  </div></div>
+  <div class="counter">
+    <button class="bigbtn side" id="restartBtn" aria-label="Start over"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg></button>
+    <button class="bigbtn play" id="checkBtn" aria-label="Picked one up"><span id="left"></span><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 26 L20 37 L40 12"/></svg></button>
+    <button class="bigbtn side" id="undoBtn" aria-label="Take one back">&minus;1</button>
+  </div>
   <div class="controls">
     <button class="bigbtn smallbtn" id="backBtn" aria-label="Start over">
       <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg>
@@ -285,7 +314,7 @@
     </button>
     <div class="row"><span>Voice</span><div class="chips" id="voiceChips"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="off">Off</button></div></div>
     
-    <p class="note">The truck drives to the rescue while your child tidies. Only tidying time counts. When your child stops, tap the pause button: the hero takes a nap and a picture reminds them what to do. Tap play (or the picture) to keep going.</p>
+    <p class="note">Enter how many toys need picking up. Tap the big check each time your child puts one away and the truck drives closer. The number on the check is how many are left. Tap −1 to take one back. The grey button starts over (tap it twice).</p>
   </div>
 </div>
 
@@ -295,7 +324,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
 </script>
 <script>
 (() => {
-  const CFG = {"prefsKey": "adventure-clean-prefs", "defaultSecs": 300, "marks": 7, "markIcon": "<g transform=\"rotate(-20) scale(1.1)\"><path d=\"M-10,-3 H10 A5,5 0 1 1 13,-8 A5,5 0 1 1 15,3 A5,5 0 1 1 10,3 H-10 A5,5 0 1 1 -15,3 A5,5 0 1 1 -13,-8 A5,5 0 1 1 -10,-3 Z\" fill=\"#ffd23f\" stroke=\"#c98a12\" stroke-width=\"2\" stroke-linejoin=\"round\"/></g>", "cues": [{"at": 0.5, "key": "half"}, {"at": 0.86, "key": "near"}], "heroSound": "honk", "picker": [2, 5, 10, 15], "extraSounds": [{ name: 'honk', make: ({ makeBuf, addTone }) => { const b = makeBuf(0.6); [0, 0.25].forEach(t => { addTone(b, 392, t, 0.18, 'square', 0.25, 392, 0.3); addTone(b, 494, t, 0.18, 'square', 0.2, 494, 0.3); }); return b; } }]};
+  const CFG = {"prefsKey": "adventure-clean-prefs", "defaultSecs": 300, "marks": 9, "markIcon": "<g transform=\"rotate(-20) scale(1.1)\"><path d=\"M-10,-3 H10 A5,5 0 1 1 13,-8 A5,5 0 1 1 15,3 A5,5 0 1 1 10,3 H-10 A5,5 0 1 1 -15,3 A5,5 0 1 1 -13,-8 A5,5 0 1 1 -10,-3 Z\" fill=\"#ffd23f\" stroke=\"#c98a12\" stroke-width=\"2\" stroke-linejoin=\"round\"/></g>", "cues": [], "heroSound": "honk", "count": true, "extraSounds": [{ name: 'honk', make: ({ makeBuf, addTone }) => { const b = makeBuf(0.6); [0, 0.25].forEach(t => { addTone(b, 392, t, 0.18, 'square', 0.25, 392, 0.3); addTone(b, 494, t, 0.18, 'square', 0.2, 494, 0.3); }); return b; } }]};
   const params = new URLSearchParams(location.search);
   const NS = 'http://www.w3.org/2000/svg';
   const $ = id => document.getElementById(id);
@@ -494,7 +523,9 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
   function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state === 'running') pause(true);
+    if (state !== 'running') return;
+    if (counter) { if (document.hidden) { music(false); hush(); } else { lockScreen(); music(true); } }
+    else if (document.hidden) pause(true);
   });
 
   // ---------- the scene ----------
@@ -638,13 +669,17 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
         <path d="M-54,-18 Q-48,-13 -42,-18" stroke="#222" stroke-width="2" fill="none"/></g></g></g>`;
 
     // ---- golden bones along the road ----
-    const bones = [];
-    for (let i = 1; i <= CFG.marks; i++) {
-      const g = el('g', { class: 'tstar' }, L('boneLayer'));
-      const inner = el('g', { class: 'spin' }, g);
-      el('use', { href: '#boneP', fill: '#ffd23f', stroke: '#c98a12', 'stroke-width': 2.5, transform: 'scale(1.6)' }, inner);
-      bones.push({ at: i / (CFG.marks + 1), g, got: false });
+    let bones = [];
+    function setBones(n) {
+      L('boneLayer').innerHTML = '';
+      bones = Array.from({ length: n }, (_, i) => {
+        const g = el('g', { class: 'tstar' }, L('boneLayer'));
+        const inner = el('g', { class: 'spin' }, g);
+        el('use', { href: '#boneP', fill: '#ffd23f', stroke: '#c98a12', 'stroke-width': 2.5, transform: 'scale(1.6)' }, inner);
+        return { at: (i + 1) / (n + 1), g, got: false };
+      });
     }
+    setBones(CFG.marks);
 
     L('washBubbles').innerHTML = Array.from({ length: 14 }, (_, i) => `<circle class="tb" style="animation-delay:${(i * -0.23).toFixed(2)}s" cx="${-130 + (i * 53) % 270}" cy="${-40 - (i * 41) % 110}" r="${12 + (i * 5) % 12}" fill="rgba(255,255,255,.75)" stroke="#bfe9ff" stroke-width="3"/>`).join('');
     const truck = L('truck');
@@ -695,6 +730,8 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
       reset() { bones.forEach(b => { b.got = false; b.g.classList.remove('got'); }); },
       finish() {},
       collect(at) { const b = bones.find(q => Math.abs(q.at - at) < 1e-6); if (b) { b.got = true; b.g.classList.add('got'); } },
+      uncollect(at) { const b = bones.find(q => Math.abs(q.at - at) < 1e-6); if (b) { b.got = false; b.g.classList.remove('got'); } },
+      setMarks: setBones,
       cue() {},
       hero: truck,
       poke() { poked = performance.now() + 500; },
@@ -711,16 +748,22 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   addEventListener('resize', () => { layout(); SCENE.frame(view()); });
 
   // ---------- the trail at the top ----------
-  const NMARK = CFG.marks;
-  const marks = [];
-  for (let i = 1; i <= NMARK; i++) {
-    const x = 40 + 520 * i / (NMARK + 1);
-    const g = el('g', { transform: `translate(${x.toFixed(1)},32)` }, $('trailMarks'));
-    const off = el('circle', { r: 7, fill: '#fff', stroke: '#d6c7a8', 'stroke-width': 3 }, g);
-    const on = el('g', { style: 'display:none' }, g);
-    on.innerHTML = CFG.markIcon;
-    marks.push({ at: i / (NMARK + 1), g, off, on, got: false });
+  let marks = [];
+  // n marks, evenly spaced. When there are too many to fit, only every few of them show on the trail.
+  function setMarks(n) {
+    $('trailMarks').innerHTML = '';
+    const every = Math.ceil(n / 13);
+    marks = Array.from({ length: n }, (_, k) => {
+      const i = k + 1, x = 40 + 520 * i / (n + 1);
+      const g = el('g', { transform: `translate(${x.toFixed(1)},32)` }, $('trailMarks'));
+      if (i % every) g.style.display = 'none';
+      const off = el('circle', { r: 7, fill: '#fff', stroke: '#d6c7a8', 'stroke-width': 3 }, g);
+      const on = el('g', { style: 'display:none' }, g);
+      on.innerHTML = CFG.markIcon;
+      return { at: i / (n + 1), g, off, on, got: false };
+    });
   }
+  setMarks(CFG.marks);
   function drawTrail(d) {
     const x = 40 + 520 * d;
     $('trailDone').setAttribute('d', `M40,32 H${x.toFixed(1)}`);
@@ -730,7 +773,9 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   // ---------- the adventure clock ----------
   // The grown-up starts and stops it. While stopped, the hero naps and a picture shows what to do.
   let state = 'ready', total = CFG.defaultSecs * 1000, progress = 0, lastNow = 0, speed = 0, stopped = false, cueDone = {};
-  function view() { return { d: clamp(progress / total, 0, 1), speed, state, stopped, now: performance.now(), secs: total * SPEED / 1000 }; }
+  // Count timers have no clock: each toy picked up moves the goal post (toys / howMany), and the hero drives there.
+  let counter = null, howMany = 1, toys = 0;
+  function view() { return { d: clamp(progress / total, 0, 1), speed, state, stopped, now: performance.now(), secs: CFG.count ? howMany * 32 : total * SPEED / 1000 }; }
   function setState(s) {
     state = s;
     app.classList.remove('ready', 'running', 'paused', 'done');
@@ -746,7 +791,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   function clearMarks() { marks.forEach(m => { m.got = false; m.off.style.display = ''; m.on.style.display = 'none'; }); }
   function begin() {
     ensureAudio();
-    total = (CFG.picker ? total : Math.max(10, prefs.secs) * 1000) / SPEED;
+    total = Math.max(10, prefs.secs) * 1000 / SPEED;
     progress = 0; speed = 0; cueDone = {};
     clearMarks(); SCENE.reset(); confetti.stop();
     lockScreen();
@@ -769,11 +814,13 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     progress = 0; speed = 0; confetti.stop(); stopLive(); hush();
     clearMarks(); SCENE.reset();
     setState('ready');
+    if (counter) counter.ready();
     drawTrail(0);
     SCENE.frame(view());
   }
   function finish() {
     progress = total; speed = 0;
+    if (counter) counter.finished();
     marks.forEach(m => { if (!m.got) { m.got = true; m.off.style.display = 'none'; m.on.style.display = ''; SCENE.collect && SCENE.collect(m.at); } });
     setState('done');
     music(false); hush();
@@ -793,9 +840,116 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   $('nudge').addEventListener('click', () => { if (state === 'paused') resume(); });
   $('backBtn').addEventListener('click', reset);
 
+  // ---------- counting toys ----------
+  // The grown-up says how many toys there are, then taps the big check for each one picked up.
+  // on.preview(n): number changed on the start screen. on.start(n, done): go (done > 0 when picking up where they left off).
+  // on.change(done, n): one more or one less. on.reset(): back to the start screen.
+  const MAXTOYS = 50;
+  function makeCounter(key, on) {
+    const input = $('countIn'), restart = $('restartBtn');
+    const STALE = 4 * 3600000; // a half-done cleanup is kept this long if the page gets closed
+    let n = 10, done = 0, going = false, lastTap = -1e9, sureTimer = 0;
+    let saved = null; // read now, before anything on the page saves over it
+    try { saved = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+    const save = () => { try { localStorage.setItem(key, JSON.stringify({ n, done, going, at: Date.now() })); } catch (e) {} };
+    const show = () => { $('left').textContent = n - done; $('undoBtn').disabled = !done || done >= n; };
+    const calm = () => { clearTimeout(sureTimer); restart.classList.remove('sure'); restart.setAttribute('aria-label', 'Start over'); };
+    function setN(v) { n = Math.max(1, Math.min(MAXTOYS, v || 1)); input.value = n; on.preview(n); }
+
+    // plus and minus: tap for one, hold to count quickly
+    [['minusBtn', -1], ['plusBtn', 1]].forEach(([id, d]) => {
+      const b = $(id); let wait = 0, rep = 0, held = false;
+      const stop = () => { clearTimeout(wait); clearInterval(rep); };
+      b.addEventListener('pointerdown', () => { stop(); held = false; wait = setTimeout(() => { held = true; rep = setInterval(() => setN(n + d), 110); }, 450); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));
+      b.addEventListener('contextmenu', e => e.preventDefault());
+      b.addEventListener('click', () => { if (!held) setN(n + d); held = false; });
+    });
+    // or tap the number and type it
+    input.addEventListener('focus', () => setTimeout(() => input.select(), 0));
+    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); const v = parseInt(input.value, 10); if (v) { n = Math.min(MAXTOYS, v); on.preview(n); } });
+    input.addEventListener('blur', () => { setN(n); scrollTo(0, 0); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+
+    function go(from) { going = true; done = from; calm(); show(); save(); on.start(n, done); }
+    $('goBtn').addEventListener('click', () => { input.blur(); go(0); });
+    $('checkBtn').addEventListener('click', () => {
+      const now = performance.now();
+      if (!going || done >= n || now - lastTap < 350) return; // ignores an accidental double tap
+      lastTap = now; done++; calm(); show(); save(); on.change(done, n);
+    });
+    $('undoBtn').addEventListener('click', () => { if (!going || !done || done >= n) return; done--; calm(); show(); save(); on.change(done, n); });
+    // starting over takes two taps, so one stray tap can't lose the count
+    restart.addEventListener('click', () => {
+      if (!restart.classList.contains('sure')) { restart.classList.add('sure'); restart.setAttribute('aria-label', 'Tap again to start over'); sureTimer = setTimeout(calm, 3000); return; }
+      on.reset();
+    });
+    return {
+      finished() { going = false; save(); },
+      ready() { going = false; done = 0; calm(); save(); setN(n); },
+      restore() {
+        const s = saved;
+        const ok = s && s.n >= 1 && s.n <= MAXTOYS;
+        if (ok) n = Math.floor(s.n);
+        const resume = ok && s.going && s.done > 0 && s.done < n && Date.now() - s.at < STALE;
+        setN(n);
+        if (resume) go(Math.floor(s.done));
+      },
+    };
+  }
+
+  // Light up one mark on the trail and in the scene, or put it back.
+  function gotMark(m, got) {
+    m.got = got; m.off.style.display = got ? 'none' : ''; m.on.style.display = got ? '' : 'none';
+    if (got) SCENE.collect && SCENE.collect(m.at); else SCENE.uncollect && SCENE.uncollect(m.at);
+  }
+  function driveToCount(dt) {
+    const goal = toys / howMany, step = 1 / howMany, gap = goal - progress;
+    if (Math.abs(gap) > 1e-6) {
+      // about a second and a half per toy, quicker when several are waiting, slowing down to park
+      const want = clamp(Math.abs(gap) / step * 4, 0.2, 1);
+      speed += (want - speed) * Math.min(1, dt / 180);
+      const move = speed * step * (dt / 1300) * Math.max(1, Math.abs(gap) / step);
+      progress = Math.abs(gap) <= move ? goal : progress + Math.sign(gap) * move;
+    } else { progress = goal; speed = speed < 0.01 ? 0 : speed * (1 - Math.min(1, dt / 150)); }
+    marks.forEach(m => {
+      const here = progress >= m.at - 1e-6;
+      if (here === m.got) return;
+      gotMark(m, here);
+      if (here) { play(SND.star); m.on.classList.remove('gotStar'); void m.on.getBoundingClientRect(); m.on.classList.add('gotStar'); }
+    });
+    if (progress >= 1) finish(); else drawTrail(progress);
+  }
+  if (CFG.count) {
+    app.classList.add('counting');
+    total = 1;
+    const setCount = n => { howMany = n; setMarks(n - 1); SCENE.setMarks(n - 1); };
+    counter = makeCounter(CFG.prefsKey + '-count', {
+      preview(n) { if (state === 'ready') { setCount(n); SCENE.frame(view()); } },
+      start(n, done) {
+        ensureAudio(); setCount(n);
+        toys = done; progress = done / n; speed = 0;
+        marks.forEach(m => { if (progress >= m.at - 1e-6) gotMark(m, true); });
+        lockScreen(); setState('running'); drawTrail(progress);
+        music(true);
+        if (!done) { play(SND.start); say('start'); }
+      },
+      change(done, n) {
+        const more = done > toys; toys = done;
+        play(more ? SND[CFG.heroSound] : SND.stop);
+        if (!musicWanted) music(true);
+        // a few spoken cheers along the way; the last one has its own at the party
+        const key = !more || done === n ? null : n >= 3 && done === n - 1 ? 'near' : n >= 4 && done === Math.ceil(n / 2) ? 'half' : n >= 3 && done === 1 ? 'go' : null;
+        if (key) setTimeout(() => { if (state === 'running') say(key); }, 500);
+      },
+      reset() { reset(); },
+    });
+  }
+
   function frame(now) {
     const dt = Math.min(100, now - lastNow); lastNow = now;
-    if (state === 'running') {
+    if (counter && state === 'running') driveToCount(dt);
+    else if (state === 'running') {
       speed += (1 - speed) * Math.min(1, dt / 280);
       progress += dt * speed;
       const d = progress / total;
@@ -818,32 +972,12 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     requestAnimationFrame(frame);
   }
 
-  // ---------- picture buttons (clean-up) ----------
-  if (CFG.picker) {
-    app.classList.add('haspicker');
-    const wedge = (frac, r) => {
-      if (frac >= 0.9999) return `M0,${-r} A${r},${r} 0 1 1 -0.01,${-r} Z`;
-      const a = frac * Math.PI * 2, x = Math.sin(a) * r, y = -Math.cos(a) * r;
-      return `M0,0 L0,${-r} A${r},${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${x.toFixed(2)},${y.toFixed(2)} Z`;
-    };
-    const cols = ['#4cd964', '#36a9e1', '#ff9f1c', '#c56cf0'];
-    CFG.picker.forEach((m, i) => {
-      const b = document.createElement('button');
-      b.className = 'pick'; b.style.setProperty('--c', cols[i]);
-      b.setAttribute('aria-label', `${m} minutes`);
-      b.innerHTML = `<svg viewBox="-60 -60 120 120"><circle r="44" fill="#fff"/><path d="${wedge(Math.min(1, m / 15), 38)}" fill="${cols[i]}" opacity=".85"/>
-        <text x="0" y="15" text-anchor="middle" font-size="${m >= 10 ? 44 : 50}" font-weight="900" fill="#fff" stroke="#2a3550" stroke-width="7" paint-order="stroke" stroke-linejoin="round" font-family="-apple-system, system-ui, sans-serif">${m}</text></svg>`;
-      b.addEventListener('click', () => { total = m * 60000; begin(); });
-      $('picks').appendChild(b);
-    });
-  }
-
   // ---------- grown-up settings ----------
   function renderChips() {
     document.querySelectorAll('#voiceChips button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs.voice));
     document.querySelectorAll('#timeChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.s) === prefs.secs));
   }
-  $('gearBtn').addEventListener('click', () => { if (state === 'running') pause(true); renderChips(); $('sheet').hidden = false; });
+  $('gearBtn').addEventListener('click', () => { if (state === 'running' && !counter) pause(true); renderChips(); $('sheet').hidden = false; });
   const closeSheet = () => { $('sheet').hidden = true; };
   $('sheetX').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
@@ -890,9 +1024,11 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
 
   layout();
   reset();
-  // test hooks: ?t=0.4 jumps 40% along; ?stopped=1 shows the stopped picture; ?done=1 shows the ending
+  if (counter) counter.restore();
+  // test hooks (timed adventures): ?t=0.4 jumps 40% along; ?stopped=1 shows the stopped picture; ?done=1 shows the ending
   const T0 = Number(params.get('t')) || 0;
-  if (params.get('done')) { setTimeout(finish, 50); }
+  if (counter) {}
+  else if (params.get('done')) { setTimeout(finish, 50); }
   else if (T0 || params.get('stopped')) {
     progress = T0 * total;
     marks.forEach(m => { if (T0 >= m.at) { m.got = true; m.off.style.display = 'none'; m.on.style.display = ''; SCENE.collect && SCENE.collect(m.at); } });
