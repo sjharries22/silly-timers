@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5a4bb0">
 <title>Oopsy's Sleepy Time</title>
-<meta name="claude:search" content="A get-ready-for-bed picture timer for young kids who can't read yet. Six steps, each a big picture: bath, pajamas, potty, brush teeth, story, climb into bed. A sleepy turtle walks slowly to its bed to show how much time is left for the step, and the child taps one big green check when it is done. Oopsy, a silly baby dinosaur, gets it all wrong. Ends calmly under the moon with a lullaby and a dimming screen. Steps, order and minutes can be changed. English or Spanish voice.">
+<meta name="claude:search" content="A get-ready-for-bed picture checklist for young kids who can't read yet. Six big picture rows to check off: bath, pajamas, potty, brush teeth, story, climb into bed. Each check earns a star, and a sleepy turtle walks one stop closer to its bed. Oopsy, a silly baby dinosaur, gets it all wrong. Ends calmly under the moon with a lullaby and a dimming screen. Steps and order can be changed. English or Spanish voice.">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -35,25 +35,48 @@
   .iconbtn:active { transform: scale(.92); }
   .iconbtn svg { width: 36px; height: 36px; }
 
-  /* ---- the row of steps: gold star = finished, big = now ---- */
-  #steps { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 88px); display: flex; justify-content: center; align-items: center; gap: min(1.6vw, 12px); height: 72px; padding: 0 8px; }
-  .step { --s: min(12.6vw, 60px); position: relative; width: var(--s); height: var(--s); border-radius: 50%; background: rgba(255,255,255,.8); border: 4px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,.18);
-    transition: width .4s, height .4s, background .3s; flex: none; }
-  .step svg { width: 100%; height: 100%; display: block; }
-  .step.now { --s: min(18vw, 78px); background: #fff; border-color: #ffd23f; border-width: 6px; animation: nowPulse 1.6s ease-in-out infinite; }
-  .step.finished { background: #ffe9a0; }
-  .step.finished > svg:first-child { opacity: .3; }
-  .step .got { position: absolute; inset: -6px; width: auto; height: auto; transform: scale(0); }
-  .step.finished .got { transform: none; animation: gotStar .7s cubic-bezier(.3,1.8,.5,1); }
+  /* ---- the checklist: a clipboard with one big row per step, the whole row is the button ---- */
+  #list { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 12px); transform: translateX(-50%); width: min(100% - 24px, 660px); pointer-events: auto;
+    padding: 24px 10px 10px; border-radius: 28px; background: #3d3385; border: 6px solid #8a6cf0; box-shadow: 0 8px 0 rgba(0,0,0,.2); display: grid; gap: 7px; }
+  #list::before { content: ""; position: absolute; left: 50%; top: -20px; width: 116px; height: 34px; margin-left: -58px; border-radius: 14px 14px 8px 8px; background: linear-gradient(#e9eef5, #a9b6c8); border: 4px solid #7d8ca2; }
+  #list::after { content: ""; position: absolute; left: 50%; top: -12px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #8a6cf0; }
+  .done #list { display: none; }
+  .ui .item { --rh: 76px; position: relative; height: var(--rh); display: flex; align-items: center; gap: 10px; padding: 0 9px 0 6px; border: 4px solid transparent; border-radius: 20px; font: inherit; color: #2f2560; text-align: left; cursor: pointer; background: var(--c); min-width: 0; transition: background .3s; }
+  .item:nth-child(6n+1) { --c: #b9c8ff; } .item:nth-child(6n+2) { --c: #e2bdf2; } .item:nth-child(6n+3) { --c: #a9dcd8; } .item:nth-child(6n+4) { --c: #c9bcff; } .item:nth-child(6n+5) { --c: #f2c3d2; } .item:nth-child(6n+6) { --c: #b3d6f5; }
+  .item .pic { position: relative; flex: none; width: calc(var(--rh) - 14px); height: calc(var(--rh) - 14px); border-radius: 50%; background: #fff; }
+  .item .pic svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .item .pic .got { inset: auto -8px -6px auto; width: 48%; height: 48%; transform: scale(0); }
+  .item .nm { flex: 1; min-width: 0; font-weight: 800; font-size: clamp(17px, calc(var(--rh) * .3), 30px); line-height: 1.05; }
+  .item .box { flex: none; width: calc(var(--rh) * .76); height: calc(var(--rh) * .76); overflow: visible; }
+  .item .box rect { fill: #fff; stroke: #2f2560; stroke-width: 6; }
+  .item .box path { fill: none; stroke: #1fae49; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 130; stroke-dashoffset: 131; opacity: 0; }
+  .item.next { border-color: #ffd23f; }
+  .item.next .box { animation: nowPulse 1.5s ease-in-out infinite; }
+  .item.next .box rect { stroke: #ffd23f; stroke-width: 8; }
+  .item.on { background: #ffe58a; color: #5a4310; }
+  .item.on .box rect { fill: #fffbe6; stroke: #e0a91c; }
+  .item.on .box path { stroke-dashoffset: 0; opacity: 1; }
+  .item.on .got { transform: none; }
+  .item.just { animation: squish .6s cubic-bezier(.3,1.6,.5,1); z-index: 2; }
+  .item.just .box path { transition: stroke-dashoffset .35s ease-out; }
+  .item.just .got { animation: gotStar .7s cubic-bezier(.3,1.8,.5,1); }
+  .bed .item.just { animation-duration: 1s; } .bed .item.just .box path { transition-duration: .7s; }
+  @keyframes squish { 25% { transform: scale(1.05, .86); } 55% { transform: scale(.97, 1.1) rotate(-1.2deg); } }
   @keyframes gotStar { from { transform: scale(3) rotate(-140deg); } }
-  @keyframes nowPulse { 50% { transform: scale(1.07); } }
-  .done #steps { opacity: 0; }
+  @keyframes nowPulse { 50% { transform: scale(1.12) rotate(4deg); } }
 
-  #mins { position: absolute; font-weight: 800; font-size: 17px; padding: 3px 11px; border-radius: 999px; background: rgba(20,14,60,.55); color: #fff; display: none; transform: translate(-100%, 0); white-space: nowrap; }
-  .running #mins, .paused #mins { display: block; }
+  @media (orientation: landscape) {
+    #list { left: auto; right: calc(env(safe-area-inset-right) + 14px); transform: none; width: 46%; }
+  }
+  @media (orientation: landscape) and (max-height: 560px) {
+    #list { width: 60%; grid-template-columns: 1fr 1fr; padding: 18px 8px 8px; bottom: calc(env(safe-area-inset-bottom) + 8px); }
+    .ui .item { gap: 7px; padding: 0 7px 0 4px; }
+    .item .nm { font-size: 16px; }
+    .item .box { width: calc(var(--rh) * .64); height: calc(var(--rh) * .64); }
+  }
 
-  /* ---- big buttons ---- */
-  .controls { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 18px); display: flex; justify-content: center; align-items: center; gap: 24px; }
+  /* ---- the "again" button on the ending ---- */
+  .controls { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 18px); display: flex; justify-content: center; }
   .bigbtn {
     position: relative; width: 124px; height: 124px; border-radius: 50%; border: 8px solid #fff; padding: 0;
     display: none; place-items: center; cursor: pointer; color: #fff;
@@ -62,26 +85,11 @@
   .bigbtn::after { content: ""; position: absolute; left: 22%; top: 12%; width: 38%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.45); transform: rotate(-25deg); pointer-events: none; }
   .bigbtn:active { transform: translateY(6px); box-shadow: 0 3px 0 rgba(0,0,0,.22); }
   .bigbtn svg { width: 66px; height: 66px; }
-  .green { background: radial-gradient(circle at 40% 30%, #9cffaa, #4cd964 45%, #1f9e43); }
-  .small { width: 72px; height: 72px; border-width: 5px; }
-  .small svg { width: 34px; height: 34px; }
-  #backBtn { background: radial-gradient(circle at 40% 30%, #d9c8ff, #9a7cf0 45%, #6a4ac8); }
-  #pauseBtn { background: radial-gradient(circle at 40% 30%, #ffd59a, #ff9f1c 45%, #d9730a); }
   #againBtn { background: radial-gradient(circle at 40% 30%, #ffe9a8, #f5b942 45%, #c98a12); }
-  .ready #playBtn, .paused #playBtn, .done #againBtn, .running #checkBtn, .running #pauseBtn, .running #backBtn, .paused #backBtn, .paused #restartBtn { display: grid; }
-  #restartBtn { background: radial-gradient(circle at 40% 30%, #ffb3c7, #ff5f8f 45%, #d63a6a); }
-  .ready #playBtn, .paused #playBtn, .running #checkBtn { animation: boing 2.2s cubic-bezier(.3,1.6,.5,1) infinite; }
-  .changing #checkBtn { animation: none; opacity: .45; }
-  .changing #backBtn { opacity: .45; }
-  #backBtn.nope { visibility: hidden; }
-  @keyframes boing { 0%,60%,100% { transform: scale(1); } 20% { transform: scale(1.1, .93); } 35% { transform: scale(.96, 1.06); } }
-
+  .done #againBtn { display: grid; }
   @media (orientation: landscape) and (max-height: 560px) {
-    .controls { left: auto; right: calc(env(safe-area-inset-right) + 14px); top: 78px; bottom: 6px; width: 124px; flex-wrap: wrap; align-content: center; gap: 8px; }
-    #checkBtn, #playBtn, #againBtn { order: -1; width: 112px; height: 112px; }
-    .small { width: 56px; height: 56px; }
-    #steps { top: calc(env(safe-area-inset-top) + 6px); left: 90px; right: 160px; gap: 6px; }
-    .step { --s: min(7vw, 50px); } .step.now { --s: min(9vw, 64px); }
+    .controls { left: auto; right: calc(env(safe-area-inset-right) + 14px); top: 78px; bottom: 6px; width: 124px; align-items: center; }
+    .bigbtn { width: 112px; height: 112px; }
   }
 
   /* ---- grown-up settings ---- */
@@ -94,15 +102,13 @@
   #sheet .chips button { font-size: 15px; border: 3px solid #d7cff5; background: #f4f1ff; border-radius: 999px; padding: 8px 12px; min-height: 44px; }
   #sheet .chips button.on { background: #6c3df0; border-color: #6c3df0; color: #fff; }
   #sheet .note { font-size: 14px; line-height: 1.4; color: #6a5f8f; margin: 12px 0 0; }
-  .srow { display: grid; grid-template-columns: 44px 1fr 44px 58px 44px 44px; align-items: center; gap: 4px; padding: 5px 0; border-bottom: 2px solid #f0ecff; font-weight: 700; font-size: 15px; }
+  .srow { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 4px; padding: 5px 0; border-bottom: 2px solid #f0ecff; font-weight: 700; font-size: 15px; }
   .srow .tog { padding: 0; width: 44px; height: 44px; border-radius: 14px; border: 3px solid #4cd964; background: #effff1; }
   .srow .tog svg { width: 100%; height: 100%; display: block; }
   .srow.off .tog { border-color: #d5d2e0; background: #f3f2f7; filter: grayscale(1); opacity: .5; }
-  .srow.off .nm, .srow.off .mn { opacity: .4; }
-  .srow .mn { text-align: center; }
+  .srow.off .nm { opacity: .4; }
   .srow .rb { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #d7cff5; background: #f4f1ff; font-size: 22px; line-height: 1; padding: 0; }
   .srow .rb:disabled { opacity: .25; }
-  #total { font-size: 15px; font-weight: 800; text-align: right; margin-top: 8px; color: #6c3df0; }
   #sheetX { position: absolute; right: -10px; top: -16px; width: 56px; height: 56px; z-index: 2; }
   #sheetX svg { width: 28px; height: 28px; }
   #sheet h2 { margin: 0 44px 6px 0; font-size: 19px; }
@@ -126,14 +132,11 @@
   .sleepy .eyO, .sleepy .mSmile { display: none; } .sleepy .eyS, .sleepy .mYawn { display: inline; }
   .blinker { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; } .b2 { animation-delay: -1.7s; }
   @keyframes blink { 0%,94%,100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
-  .bob { animation: bob 1.1s ease-in-out infinite alternate; }
-  .bed .bob { animation-duration: 2.2s; }
-  @keyframes bob { from { transform: rotate(-6deg) scale(.96); } to { transform: rotate(6deg) scale(1.03); } }
   .scrub { animation: scrub .3s linear infinite alternate; } @keyframes scrub { from { transform: translateY(-10px); } to { transform: translateY(12px); } }
   .scrub2 { animation: scrub2 .22s linear infinite alternate; } @keyframes scrub2 { from { transform: translateX(-6px); } to { transform: translateX(7px); } }
   .munch { animation: munch .9s ease-in-out infinite alternate; } @keyframes munch { from { transform: translate(12px,22px); } to { transform: none; } }
   .rise { animation: rise 2.4s linear infinite; } .r2 { animation-delay: -1.2s; } @keyframes rise { from { transform: none; opacity: 1; } to { transform: translateY(-90px); opacity: 0; } }
-  #buddy, #oopsy, #bubble { transform-box: view-box; }
+  #buddy, #oopsy { transform-box: view-box; }
   #buddy { animation: sway 1.4s ease-in-out infinite alternate; } #oopsy { animation: sway 1.1s ease-in-out infinite alternate-reverse; }
   .bed #buddy, .bed #oopsy { animation-duration: 2.6s; }
   @keyframes sway { from { transform: rotate(-2deg); } to { transform: rotate(2deg) scale(1.01, .99); } }
@@ -145,13 +148,12 @@
   #oopsy.spin { animation: tumble .8s ease-in-out; } @keyframes tumble { 50% { transform: translateY(-50px) rotate(180deg); } to { transform: rotate(360deg); } }
   .oopTail { transform-box: fill-box; transform-origin: 0% 80%; animation: wag .5s ease-in-out infinite alternate; } @keyframes wag { to { transform: rotate(14deg); } }
   .pop { animation: pop .6s cubic-bezier(.3,1.8,.5,1); transform-box: fill-box; transform-origin: center; } @keyframes pop { from { transform: scale(.1) rotate(-30deg); } }
-  #bubble { transition: transform .35s cubic-bezier(.3,1.5,.5,1); cursor: pointer; } #oopsy, #buddy { cursor: pointer; }
-  .changing #bubble, .ready #bubble { transform: scale(0); }
-  .ready #track { display: none; }
-  .late #moverIn { animation: hop2 .3s ease-in-out infinite alternate; } .bed.late #moverIn { animation-duration: .9s; } @keyframes hop2 { to { transform: translateY(-9px); } }
-  .running .tleg { animation: tleg .6s linear infinite alternate; } @keyframes tleg { from { transform: translateX(-3px); } to { transform: translateX(4px); } }
-  .running:not(.late) #miniBus { animation: rumble .16s linear infinite alternate; } @keyframes rumble { to { transform: translateY(-1.6px); } }
-  .done #room, .done #friends, .done #track, .done #bubblePos { display: none; }
+  #oopsy, #buddy { cursor: pointer; }
+  .moving #moverIn { animation: hop2 .3s ease-in-out infinite alternate; } .bed.moving #moverIn { animation-duration: .9s; } @keyframes hop2 { to { transform: translateY(-9px); } }
+  .stop { transition: fill .5s; }
+  .moving .tleg { animation: tleg .6s linear infinite alternate; } @keyframes tleg { from { transform: translateX(-3px); } to { transform: translateX(4px); } }
+  .moving #miniBus { animation: rumble .16s linear infinite alternate; } @keyframes rumble { to { transform: translateY(-1.6px); } }
+  .done #room, .done #friends, .done #track { display: none; }
   .done:not(.bed) #endSchool, .done.bed #endBed { display: inline; }
   .rays { animation: rot 20s linear infinite; } @keyframes rot { to { transform: rotate(360deg); } }
   .busIn { animation: busIn 1.8s cubic-bezier(.2,1.2,.4,1) both; } @keyframes busIn { from { transform: translateX(-700px); } }
@@ -162,7 +164,7 @@
   .z { animation: zz 3.6s ease-in-out infinite; } .z2 { animation-delay: .5s; } .z3 { animation-delay: 1s; } @keyframes zz { 0% { opacity: 0; transform: translateY(10px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
   .tw { animation: tw 3s ease-in-out infinite alternate; } @keyframes tw { from { opacity: .35; } }
   #dim { transition: opacity 25s linear 6s; } .done.bed #dim { opacity: .62; }
-  @media (prefers-reduced-motion: reduce) { .rays, .bob, .bigbtn, .busHop, .rider { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .rays, .busHop, .rider, .item, .item .box { animation: none !important; } }
 </style>
 </head>
 <body class="ready bed">
@@ -171,7 +173,6 @@
     <linearGradient id="cornerShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1f4a" stop-opacity=".28"/><stop offset="1" stop-color="#3a1f4a" stop-opacity="0"/></linearGradient>
     <linearGradient id="doorShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#a83a10" stop-opacity=".18"/></linearGradient>
     <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe49a" stop-opacity=".6"/><stop offset="1" stop-color="#ffe49a" stop-opacity="0"/></radialGradient>
-    <radialGradient id="ringG" cx="42%" cy="32%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffe6c4"/></radialGradient>
     <radialGradient id="skinG" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#f3c39a"/><stop offset=".65" stop-color="#e3ab7e"/><stop offset="1" stop-color="#cc8f62"/></radialGradient>
     <linearGradient id="shirtG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f78e0"/><stop offset="1" stop-color="#2a479c"/></linearGradient>
     <linearGradient id="pjG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cabfff"/><stop offset="1" stop-color="#9c8bf2"/></linearGradient>
@@ -362,17 +363,12 @@
     </g></g></g>
   </g>
 
-  <!-- ======== the big "do this now" bubble ======== -->
-  <g id="bubblePos"><g id="bubble">
-    <circle r="112" fill="#fff" opacity=".35"/><circle cy="7" r="106" fill="#3a1f4a" opacity=".16"/><circle id="ringBg" r="100" fill="url(#ringG)" stroke="#fff" stroke-width="12"/><path d="M-78,-38 A87,87 0 0 1 -30,-82" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <g id="propSlot" class="bob"></g>
-  </g></g>
-
-  <!-- ======== the time road: the bus or turtle reaches the end when time is up ======== -->
+  <!-- ======== the road: the bus or turtle moves one star along for every check ======== -->
   <g id="track">
     <rect id="trkBase" height="46" rx="23" stroke="#fff" stroke-width="5"/>
     <rect id="trkDone" height="36" rx="18"/>
     <path id="trkDash" stroke="#fff" stroke-width="5" stroke-dasharray="16 16" stroke-linecap="round" opacity=".75"/>
+    <g id="stops"></g>
     <g id="goalBus" class="onlySchool"><path d="M0,14 V-46" stroke="#5c6b7a" stroke-width="6" stroke-linecap="round"/><g transform="translate(0,-52)"><path d="M-9,-22 H9 L22,-9 V9 L9,22 H-9 L-22,9 V-9 Z" fill="#ff4d4d" stroke="#fff" stroke-width="4"/><use href="#starP" transform="scale(.95)" fill="#ffe36b"/></g></g>
     <g id="goalBed" class="onlyBed"><path d="M-34,-32 V14 M30,-14 V14" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/><rect x="-32" y="-8" width="62" height="16" rx="5" fill="#fff"/><path d="M-10,-8 C0,-20 22,-18 30,-10 V8 H-10 Z" fill="#5f8cff"/><rect x="-31" y="-18" width="22" height="13" rx="6" fill="#fff" stroke="#c9bfe8" stroke-width="2"/></g>
     <g id="mover"><g id="moverIn">
@@ -435,27 +431,21 @@
       </button>
     </div>
   </div>
-  <div id="steps"></div>
-  <div id="mins"></div>
+  <div id="list" role="group" aria-label="Checklist"></div>
   <div class="controls">
-    <button class="bigbtn small" id="backBtn" aria-label="Back one step"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24 H10 M22 11 L9 24 L22 37"/></svg></button>
-    <button class="bigbtn green" id="checkBtn" aria-label="I did it! Next step"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 26 L20 37 L40 12"/></svg></button>
-    <button class="bigbtn green" id="playBtn" aria-label="Start"><svg viewBox="0 0 48 48"><path d="M15 8 L40 24 L15 40 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></button>
     <button class="bigbtn" id="againBtn" aria-label="Start again"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg></button>
-    <button class="bigbtn small" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 48 48"><rect x="10" y="8" width="10" height="32" rx="3" fill="#fff"/><rect x="28" y="8" width="10" height="32" rx="3" fill="#fff"/></svg></button>
-    <button class="bigbtn small" id="restartBtn" aria-label="Start over"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg></button>
   </div>
 </div>
 
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Settings">
   <div class="card">
     <button class="iconbtn" id="sheetX" aria-label="Close"><svg viewBox="0 0 48 48"><path d="M12 12 L36 36 M36 12 L12 36" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></button>
-    <h2>Steps and minutes</h2>
+    <h2>The checklist</h2>
     <div id="srows"></div>
-    <div id="total"></div>
+    <div class="row"><span>Clear all the checks</span><div class="chips"><button id="clearBtn">Start over</button></div></div>
     <div class="row"><span>Voice</span><div class="chips" id="voiceChips"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="off">Off</button></div></div>
     <div class="row"><span>Music</span><div class="chips" id="musicChips"><button data-m="some">A little</button><button data-m="all">Always</button><button data-m="off">Off</button></div></div>
-    <p class="note">Tap a picture to leave a step out. The arrow moves a step earlier. &ldquo;A little&rdquo; music plays one song at the start of each step. When time runs out the turtle waits. It never skips a step, so your child is always the one who finishes it. The ending is quiet and the screen dims by itself.</p>
+    <p class="note">Tap a picture to leave a step out. The arrow moves a step earlier. Steps can be checked in any order, and tapping a checked one takes the check off. &ldquo;A little&rdquo; music plays one song after each check. There is no clock: the turtle moves one stop for every check. The ending is quiet and the screen dims by itself.</p>
   </div>
 </div>
 
@@ -465,7 +455,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
 </script>
 <script>
 (() => {
-  const CFG = {"mode": "bed", "prefsKey": "routine-bed-prefs", "songMs": 34286, "steps": [{"key": "bath", "name": "Bath", "min": 10}, {"key": "pjs", "name": "Pajamas", "min": 4}, {"key": "potty", "name": "Potty", "min": 3}, {"key": "teeth", "name": "Brush teeth", "min": 3}, {"key": "story", "name": "Story", "min": 10}, {"key": "bed", "name": "Into bed", "min": 2}]};
+  const CFG = {"mode": "bed", "prefsKey": "routine-bed-prefs", "songMs": 34286, "steps": [{"key": "bath", "name": "Bath"}, {"key": "pjs", "name": "Pajamas"}, {"key": "potty", "name": "Potty"}, {"key": "teeth", "name": "Brush teeth"}, {"key": "story", "name": "Story"}, {"key": "bed", "name": "Into bed"}]};
   const BED = CFG.mode === 'bed';
   const params = new URLSearchParams(location.search);
   const NS = 'http://www.w3.org/2000/svg';
@@ -475,16 +465,16 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   const el = (tag, attrs, parent) => { const n = set(document.createElementNS(NS, tag), attrs); if (parent) parent.appendChild(n); return n; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const app = document.body;
-  const SPEED = Math.max(0.25, Number(params.get('speed')) || 1); // ?speed=20 for quick testing
+  const SPEED = Math.max(0.25, Number(params.get('speed')) || 1); // ?speed=4 for quick testing
 
   // ---------- settings ----------
   const INFO = {}; CFG.steps.forEach(s => { INFO[s.key] = s; });
-  let prefs = { voice: 'en', music: 'some', steps: CFG.steps.map(s => ({ key: s.key, min: s.min, on: true })) };
+  let prefs = { voice: 'en', music: 'some', steps: CFG.steps.map(s => ({ key: s.key, on: true })) };
   try {
     const p = JSON.parse(localStorage.getItem(CFG.prefsKey));
     if (p) {
-      const known = (p.steps || []).filter(s => INFO[s.key]);
-      CFG.steps.forEach(s => { if (!known.some(k => k.key === s.key)) known.push({ key: s.key, min: s.min, on: true }); });
+      const known = (p.steps || []).filter(s => INFO[s.key]).map(s => ({ key: s.key, on: s.on !== false }));
+      CFG.steps.forEach(s => { if (!known.some(k => k.key === s.key)) known.push({ key: s.key, on: true }); });
       prefs = { voice: p.voice || 'en', music: p.music || 'some', steps: known };
     }
   } catch (e) {}
@@ -670,15 +660,15 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
   }
   function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
-  // The clock keeps going while the phone is locked, because real life does too. Only the music stops.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { saveRun(); stopLive(); }
-    else if (state === 'running') { lockScreen(); }
+    if (document.hidden) { stopLive(); return; }
+    if (state !== 'ready' && Date.now() - touched > STALE) reset(); // left open since yesterday: a fresh list
+    else if (state === 'running') lockScreen();
   });
 
   // ---------- the scene ----------
   const world = $('world');
-  let W = 400, H = 760, geo = {}, trk = { x0: 40, x1: 360, y: 600 };
+  let W = 400, H = 760, geo = {}, trk = { x0: 40, x1: 360, y: 600 }, box = { left: 0, top: 400 };
   // ---------- the rooms ----------
   // Every step happens in its own room (bathroom, bedroom, kitchen, hallway), so the picture changes with the step.
   // Pieces are drawn from an origin on the floor line or on the wall, then placed at the left or right edge, beside the friends.
@@ -769,26 +759,25 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
       <g transform="translate(-18,-18)"><path d="M-16,0 V-20 H-2 Q0,-8 14,-6 V0 Z" fill="#6fd07c"/><path d="M-17,1 H15" stroke="#fff" stroke-width="5"/></g><g transform="translate(22,-18)"><path d="M-14,0 V-20 H0 Q2,-8 14,-6 V0 Z" fill="#b98cf0"/><path d="M-15,1 H15" stroke="#fff" stroke-width="5"/></g>`,
   };
 
-  // narrow = an upright phone: only the strips beside the bubble and beside the friends are free.
+  // narrow = only the strips beside the friends are free. Upright (port) the wall above the checklist is low, so less hangs on it.
   function drawRoom() {
     const k = PAL[room] ? room : 'bedroom', p = PAL[k], { y0, topY, narrow, port, short, right } = geo;
     const put = (name, x, y, s) => `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${s.toFixed(3)})">${FURN[name]()}</g>`;
     const u = narrow ? clamp(W / 351, 0.85, 1.15) : short ? 0.95 : 1.15;
     const lx = narrow ? 42 * u : 70, rx = right - (narrow ? 44 * u : 66), hang = narrow ? topY + 58 * u : port ? topY + 60 : Math.max(topY - 10, y0 - 214);
-    const hangR = port && !narrow ? topY + 232 : hang; // on an upright iPad the bubble covers the wall higher up
     let a = wallArt(k, p, y0) + floorArt(p, k === 'bedroom' || k === 'hall', y0);
-    const win = { x: lx, y: hang + 14, s: narrow ? 0.62 * u : port ? 1.05 : 0.8, on: k !== 'hall' };
-    if (port && !narrow) win.x = W * 0.2;
+    const win = { x: lx, y: hang + 14, s: narrow ? 0.62 * u : 0.8, on: k !== 'hall' };
     if (k === 'bath') {
-      a += put('mirror', rx, hangR + 4, 0.8 * u) + put('sink', rx + (narrow ? 14 : 0), y0 + 8, 0.95 * u) + put('towel', narrow ? 24 : lx, narrow ? y0 - 118 * u : y0 - 104, narrow ? 0.78 * u : 0.9);
-      if (!narrow) a += put('duckShelf', port ? W * 0.2 : lx + 118, port ? topY + 236 : hang - 6, 1.1);
+      a += put('sink', rx + (narrow ? 14 : 0), y0 + 8, 0.95 * u);
+      if (!port) a += put('mirror', rx, hang + 4, 0.8 * u) + put('towel', narrow ? 24 : lx, y0 - 104, narrow ? 0.78 * u : 0.9);
+      if (!narrow && !port) a += put('duckShelf', lx + 118, hang - 6, 1.1);
     } else if (k === 'bedroom') {
-      a += put('bunting', 0, narrow ? 78 : 4, 1) + put('shelf', rx, hangR + 24, 0.85 * u) + put('lamp', narrow ? 12 : lx - 14, y0 + 12, 0.92 * u) + put('toybox', rx + (narrow ? 22 : 0), y0 + 12, 0.9 * u);
-      if (narrow || !port) a += put('picture', narrow ? rx + 4 : rx, narrow ? hang + 92 * u : y0 - 114, 0.72 * u);
+      a += put('bunting', 0, narrow ? 78 : 4, 1) + put('shelf', rx, hang + 24, 0.85 * u) + put('lamp', narrow ? 12 : lx - 14, y0 + 12, 0.92 * u) + put('toybox', rx + (narrow ? 22 : 0), y0 + 12, 0.9 * u);
+      if (!port) a += put('picture', narrow ? rx + 4 : rx, narrow ? hang + 92 * u : y0 - 114, 0.72 * u);
     } else if (k === 'kitchen') {
-      a += put('counter', 0, y0, 1) + put('jars', rx, hangR + 14, 0.85 * u) + (narrow || port ? put('toaster', narrow ? 30 : lx, y0 - 98, 0.95 * u) : '') + put('fruit', rx + (narrow ? 8 : 0), y0 - 98, 0.95 * u);
+      a += put('counter', 0, y0, 1) + (port ? '' : put('jars', rx, hang + 14, 0.85 * u)) + (narrow && !port ? put('toaster', narrow ? 30 : lx, y0 - 98, 0.95 * u) : '') + put('fruit', rx + (narrow ? 8 : 0), y0 - 98, 0.95 * u);
     } else {
-      a += put('door', narrow ? 28 : lx + 6, y0 + 2, narrow ? 1.12 * u : port ? 1.5 : 0.98) + put('coats', rx - (narrow ? 2 : 0), hangR - 30, 0.88 * u) + put('bench', rx + (narrow ? 26 : 0), y0 + 12, 0.95 * u);
+      a += put('door', narrow ? 28 : lx + 6, y0 + 2, narrow ? 1.12 * u : port ? 1.5 : 0.98) + put('coats', rx - (narrow ? 2 : 0), hang - 30, 0.88 * u) + put('bench', rx + (narrow ? 26 : 0), y0 + 12, 0.95 * u);
     }
     // daylight from the window falls across the wall and floor
     if (!BED && win.on) a += `<path d="M${win.x - 30},${win.y + 40} L${win.x + 40},${win.y - 20} L${win.x + W * 0.62},${H} H${win.x + W * 0.16} Z" fill="#fff" opacity=".16"/>`;
@@ -803,53 +792,40 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     H = port ? 760 : 560; W = H * iw / ih;
     const px = H / ih; // drawing units per screen pixel
     world.setAttribute('viewBox', `0 0 ${W.toFixed(1)} ${H}`);
-    const mid = short ? (W - 150 * px) / 2 : W / 2;
-    const trackY = short ? H - 46 : H - 196 * px;
-    const floorY = trackY - (short ? 60 : 74);
-    const topY = short ? 84 * px : 172 * px;
-    const room = floorY - topY;
-    geo = { y0: floorY - 34, topY, narrow: W < 520, port, short, right: short ? W - 150 * px : W };
-    // Phone upright: bubble above the friends. Wide screens: friends on the left, bubble on the right.
-    let s, bx, by, bs, cx;
-    if (W < 520) {
-      bs = clamp(room * 0.44 / 224, 0.55, 1.25); bx = mid; by = topY + 112 * bs + 4;
-      s = clamp((room - 224 * bs - 6) / 200, 0.7, 1.3); s = Math.min(s, W / 300); cx = mid;
-    } else {
-      s = clamp((room - 6) / 205, 0.8, port ? 1.9 : 1.5); bs = clamp(room / 240, 0.8, 1.7);
-      const span = 270 * s + 40 + 224 * bs, avail = mid * 2 - 40;
-      const k = Math.min(1, avail / span); s *= k; bs *= k;
-      const left = mid - (270 * s + 40 + 224 * bs) / 2;
-      cx = left + 135 * s; bx = left + 270 * s + 40 + 112 * bs; by = floorY - 112 * bs - 6;
-      if (port) { // iPad upright has spare height: put the bubble high and the friends below it, with a window
-        bs = clamp(room * 0.42 / 224, 0.8, 1.6); s = clamp(room * 0.5 / 200, 0.8, 1.7);
-        cx = mid; bx = mid + W * 0.14; by = topY + 112 * bs + 4;
-      }
-    }
-    set($('bubblePos'), { transform: `translate(${bx},${by}) scale(${bs})` });
-    set($('buddyPos'), { transform: `translate(${cx - 62 * s},${floorY}) scale(${s})` });
-    set($('oopPos'), { transform: `translate(${cx + 66 * s},${floorY + 6}) scale(${s})` });
-    all('#rugG .ring').forEach((r, i) => set(r, { cx, cy: floorY + 6, rx: [162, 146, 104][i] * s, ry: [31, 26, 17][i] }));
-    set($('rugFringe'), { d: `M${cx - 162 * s},${floorY + 6} A${162 * s},33 0 0 0 ${cx + 162 * s},${floorY + 6}` });
+    // The checklist gets as much height as it needs; the friends play in what is left (above it, or to its left).
+    const rows = Math.ceil(list.length / (short ? 2 : 1)) || 1;
+    const rh = clamp((port ? ih - clamp(ih * 0.43, 300, 366) : ih - (short ? 122 : 150)) / rows - 7, short ? 50 : 48, 104);
+    all('.item').forEach(b => b.style.setProperty('--rh', rh.toFixed(1) + 'px'));
+    const card = $('list').getBoundingClientRect();
+    if (card.height) box = { left: card.left, top: card.top }; // hidden on the ending: keep the last place
+    const right = port ? W : box.left * px, mid = right / 2, topY = (short ? 74 : 84) * px;
+    const trackY = port ? box.top * px - 46 : H - (short ? 34 : 60);
+    const floorY = trackY - 42, y0 = floorY - 24;
+    geo = { y0, topY, narrow: right < 520, port, short, right };
+    const s = clamp(Math.min((floorY - topY + 34) / 205, right / 290), 0.5, 1.9);
+    set($('buddyPos'), { transform: `translate(${mid - 62 * s},${floorY}) scale(${s})` });
+    set($('oopPos'), { transform: `translate(${mid + 66 * s},${floorY + 6}) scale(${s})` });
+    all('#rugG .ring').forEach((r, i) => set(r, { cx: mid, cy: floorY + 4, rx: [162, 146, 104][i] * s, ry: [22, 18, 11][i] }));
+    set($('rugFringe'), { d: `M${mid - 162 * s},${floorY + 4} A${162 * s},24 0 0 0 ${mid + 162 * s},${floorY + 4}` });
     drawRoom();
-    // the time road
-    const right = short ? W - 150 * px : W;
-    const x0 = Math.max(16, right / 2 - 380), x1 = right - x0;
-    trk = { x0: x0 + 52, x1: x1 - (BED ? 96 : 78), y: trackY };
+    // the road: one stop for every step on the list
+    const x0 = Math.max(14, mid - 380), x1 = right - x0;
+    trk = { x0: x0 + 48, x1: x1 - (BED ? 84 : 66), y: trackY };
     set($('trkBase'), { x: x0, y: trackY - 16, width: x1 - x0, fill: BED ? '#2d2566' : '#5d6470' });
     set($('trkDone'), { x: x0 + 5, y: trackY - 11, fill: BED ? '#b06ae0' : '#4cd964' });
     set($('trkDash'), { d: `M${x0 + 24},${trackY + 7} H${x1 - 40}` });
     set($(BED ? 'goalBed' : 'goalBus'), { transform: `translate(${x1 - (BED ? 40 : 26)},${trackY + 2})` });
-    $('mins').style.left = ((short ? x1 - 58 : x1 - 2) / px) + 'px'; $('mins').style.top = ((short ? trackY - 62 : trackY + 36) / px) + 'px';
     // endings
     all('.full').forEach(r => set(r, { x: -10, y: -10, width: W + 20, height: H + 20 }));
-    const ey = short ? H - 90 : H - 210 * px, es = Math.min((right - 24) / 350, (ey - topY) / (port ? 230 : 250), 1.9);
+    const er = short ? W - 150 * px : W; // the ending has the whole screen
+    const ey = short ? H - 90 : H - 210 * px, es = Math.min((er - 24) / 350, (ey - topY) / (port ? 230 : 250), 1.9);
     set(document.querySelector('.esun'), { transform: `translate(${W * 0.8},${topY + 60})` });
-    set(document.querySelector('.emoon'), { transform: `translate(${port ? right / 2 : right * 0.14},${topY + (port ? 90 : 70)}) scale(${port ? 1.2 : 0.95})` });
+    set(document.querySelector('.emoon'), { transform: `translate(${port ? er / 2 : er * 0.14},${topY + (port ? 90 : 70)}) scale(${port ? 1.2 : 0.95})` });
     set(document.querySelector('.road'), { x: -10, y: ey - 26, width: W + 20, height: H });
     set(document.querySelector('.roadDash'), { d: `M0,${ey + 60} H${W}` });
     set(document.querySelector('.nfloor'), { x: -10, y: ey - 10, width: W + 20, height: H });
-    set(document.querySelector('.busPos'), { transform: `translate(${right / 2 + 4},${ey}) scale(${es})` });
-    set(document.querySelector('.bedPos'), { transform: `translate(${right / 2},${ey - 50 * es}) scale(${es * 0.96})` });
+    set(document.querySelector('.busPos'), { transform: `translate(${er / 2 + 4},${ey}) scale(${es})` });
+    set(document.querySelector('.bedPos'), { transform: `translate(${er / 2},${ey - 50 * es}) scale(${es * 0.96})` });
     const hills = document.querySelector('.hills'); hills.innerHTML =
       `<path d="M-10,${ey - 20} V${ey - 150} Q${W * .25},${ey - 260} ${W * .5},${ey - 150} T${W + 10},${ey - 170} V${ey - 20} Z" fill="#8be36b"/><path d="M-10,${ey - 20} V${ey - 70} Q${W * .3},${ey - 130} ${W * .6},${ey - 80} T${W + 10},${ey - 100} V${ey - 20} Z" fill="#5fc95f"/>
       <g fill="#fff" opacity=".9"><g transform="translate(${W * .24},${topY + 70}) scale(.9)"><ellipse rx="58" ry="19"/><ellipse cx="-16" cy="-13" rx="28" ry="21"/><ellipse cx="16" cy="-18" rx="24" ry="24"/></g><g transform="translate(${W * .62},${topY + 128}) scale(.62)"><ellipse rx="58" ry="19"/><ellipse cx="-12" cy="-14" rx="28" ry="23"/></g></g>
@@ -861,41 +837,39 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     drawTrack();
   }
   for (let i = 0; i < 9; i++) { const g = el('g', { transform: `translate(${-50 + (i * 37) % 104},${-44 + (i * 23) % 60}) scale(.42)` }, $('winStars')); el('use', { href: '#starP', 'data-i': i, opacity: 0 }, g); }
-  addEventListener('resize', () => { layout(); confetti.fit && confetti.fit(); });
+  addEventListener('resize', () => { layout(); confetti.fit(); });
 
-  // ---------- the routine ----------
-  let list = [], idx = 0, elapsed = 0, last = 0, changing = false, late = false, lateSays = 0, nextLate = 0, readyAt = 0, chg = 0, chg2 = 0, songOn = 0;
-  const runKey = CFG.prefsKey + '-run';
-  const stepMs = () => list[idx].min * 60000;
+  // ---------- the checklist ----------
+  // list = the steps being used, did = the keys already checked, in the order they were checked.
+  const STALE = 4 * 3600000, runKey = CFG.prefsKey + '-checks';
+  let list = [], did = [], touched = 0, songOn = 0, timers = [], tapped = {};
+  const nextStep = () => (list.find(s => !did.includes(s.key)) || {}).key;
   function saveRun() {
     try {
-      if (state === 'running' || state === 'paused') localStorage.setItem(runKey, JSON.stringify({ list, idx: changing ? Math.min(idx + 1, list.length - 1) : idx, elapsed: changing ? 0 : elapsed, at: Date.now() }));
+      if (state === 'running') localStorage.setItem(runKey, JSON.stringify({ did, at: touched }));
       else localStorage.removeItem(runKey);
     } catch (e) {}
   }
-  function setState(s) {
-    state = s;
-    app.classList.remove('ready', 'running', 'paused', 'done'); app.classList.add(s);
-    $('playBtn').setAttribute('aria-label', s === 'paused' ? 'Keep going' : 'Start');
-  }
+  function setState(s) { state = s; app.classList.remove('ready', 'running', 'done'); app.classList.add(s); }
   const icon = key => `<svg viewBox="-108 -108 216 216" aria-hidden="true"><use href="#p-${key}"/></svg>`;
-  function drawSteps() {
-    $('steps').innerHTML = list.map((s, i) => `<div class="step" data-i="${i}">${icon(s.key)}<svg class="got" viewBox="-16 -16 32 32"><use href="#starP" fill="#ffd23f" stroke="#c98a12" stroke-width="1.6"/></svg></div>`).join('');
-    markSteps();
+  function drawList() {
+    $('list').innerHTML = list.map(s => `<button class="item" role="checkbox" data-key="${s.key}"><span class="pic">${icon(s.key)}<svg class="got" viewBox="-16 -16 32 32" aria-hidden="true"><use href="#starP" fill="#ffd23f" stroke="#c98a12" stroke-width="1.6"/></svg></span><span class="nm">${INFO[s.key].name}</span>
+      <svg class="box" viewBox="0 0 80 80" aria-hidden="true"><rect x="5" y="5" width="70" height="70" rx="18"/><path d="M18,40 L36,60 L74,8"/></svg></button>`).join('');
+    markList(); layout();
   }
-  function markSteps() {
-    const n = state === 'done' ? list.length : state === 'ready' ? 0 : idx + (changing ? 1 : 0);
-    all('.step').forEach((d, i) => { d.classList.toggle('finished', i < n); d.classList.toggle('now', !changing && state !== 'ready' && state !== 'done' && i === idx); });
-    $('backBtn').classList.toggle('nope', idx === 0);
+  function markList() {
+    const n = nextStep();
+    all('.item').forEach(b => { const on = did.includes(b.dataset.key); b.classList.toggle('on', on); b.classList.toggle('next', b.dataset.key === n); b.setAttribute('aria-checked', on); });
+    all('.stop').forEach((c, i) => c.setAttribute('fill', i < did.length ? '#ffd23f' : '#fff'));
   }
-  // What Buddy is wearing and what Oopsy got wrong after the first n steps are finished.
-  function dress(n, doing) {
-    const did = list.slice(0, n).map(s => s.key), b = $('buddy');
+  // What Buddy is wearing and what Oopsy got wrong so far; doing = the step Buddy is busy with (none while a check is cheered).
+  function dress(doing) {
+    const n = did.length, b = $('buddy');
     let o = BED ? 'day' : 'pj';
     did.forEach(k => { if (k === 'clothes') o = 'day'; if (k === 'bath') o = 'robe'; if (k === 'pjs') o = 'pj'; });
     if (doing === 'bath') o = 'bath';
     b.dataset.o = o;
-    if (doing || !n) setRoom(ROOM_OF[doing || (list[0] || {}).key]); // stay in the room while a finished step is cheered
+    setRoom(ROOM_OF[doing || did[n - 1] || nextStep()]);
     b.setAttribute('class', doing ? 'do-' + doing : '');
     b.classList.toggle('shod', did.includes('shoes'));
     all('.w', b).forEach(n2 => n2.classList.toggle('show', did.some(k => n2.classList.contains('w-' + k))));
@@ -910,100 +884,94 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     $('winDark').setAttribute('opacity', BED ? (f * 0.85).toFixed(2) : 0); $('winMoon').setAttribute('opacity', BED ? f.toFixed(2) : 0);
     all('#winStars use').forEach((s, i) => s.setAttribute('opacity', BED && i < f * 9 ? 1 : 0));
   }
+  // The bus (or turtle) drives one stop for each check, and back one if a check is taken off.
+  let pos = 0, driving = 0;
+  const stopX = i => trk.x0 + (trk.x1 - trk.x0) * i / (list.length || 1);
   function drawTrack() {
-    const d = state === 'ready' || !list.length ? 0 : clamp(elapsed / stepMs(), 0, 1), x = trk.x0 + (trk.x1 - trk.x0) * d;
+    while ($('stops').childElementCount > list.length) $('stops').lastChild.remove();
+    while ($('stops').childElementCount < list.length) el('use', { href: '#starP', class: 'stop', fill: '#fff' }, $('stops'));
+    // the last star is the bus stop or the bed itself
+    all('.stop').forEach((c, i) => { c.style.display = i === list.length - 1 ? 'none' : ''; set(c, { transform: `translate(${stopX(i + 1).toFixed(1)},${trk.y + 7}) scale(.95)` }); });
+    drawMover();
+  }
+  function drawMover() {
+    const x = stopX(pos);
     $('mover').setAttribute('transform', `translate(${x.toFixed(1)},${trk.y + 10})`);
     $('trkDone').setAttribute('width', Math.max(36, x - Number($('trkDone').getAttribute('x'))).toFixed(1));
-    if (list.length) { const m = Math.ceil((stepMs() - elapsed) / 60000), t = m > 0 ? m + ' min' : '0 min'; if ($('mins').textContent !== t) $('mins').textContent = t; }
   }
-  const after = (ms, fn) => setTimeout(fn, ms / Math.min(SPEED, 4));
+  function drive(jump) {
+    cancelAnimationFrame(driving);
+    const from = pos, to = did.length, t0 = performance.now(), ms = BED ? 2600 : 1300;
+    if (jump || from === to) { pos = to; app.classList.remove('moving'); drawMover(); return; }
+    app.classList.add('moving');
+    const go = t => {
+      const k = clamp((t - t0) / ms, 0, 1);
+      pos = from + (to - from) * (k * k * (3 - 2 * k)); drawMover();
+      if (k < 1) driving = requestAnimationFrame(go); else app.classList.remove('moving');
+    };
+    driving = requestAnimationFrame(go);
+  }
+  const after = (ms, fn) => { timers.push(setTimeout(fn, ms / SPEED)); };
+  const calm = () => { timers.forEach(clearTimeout); timers = []; };
   function startMusic() {
+    if (prefs.music === 'all' && musicWanted) return; // already playing
     songOn = 0;
     if (prefs.music === 'off') { music(false); return; }
     music(false); try { musicPlayer.currentTime = 0; } catch (e) {}
     songOn = Date.now(); music(true);
   }
-  function startStep(i, quiet) {
-    clearTimeout(chg); clearTimeout(chg2);
-    idx = i; elapsed = 0; changing = false; late = false; lateSays = 0; readyAt = Date.now() + 1200 / SPEED;
-    app.classList.remove('changing', 'late');
-    $('oopsy').classList.remove('goof', 'spin');
-    dress(i, list[i].key);
-    $('propSlot').innerHTML = `<use href="#p-${list[i].key}" transform="scale(.8)"/>`;
-    markSteps(); drawTrack(); saveRun();
-    if (!quiet) { play(SND.pop); startMusic(); chg = after(450, () => { if (state === 'running') say(list[idx].key); }); }
+  // Buddy gets on with the next thing that isn't checked yet.
+  function showNext(aloud) {
+    $('oopsy').classList.remove('goof');
+    const k = nextStep(); dress(k);
+    if (state === 'ready' && !BED) $('buddy').classList.add('sleepy');
+    if (aloud) { startMusic(); after(450, () => say(k)); }
   }
-  function finishStep() {
-    if (state !== 'running' || changing || Date.now() < readyAt) return;
-    changing = true; late = false;
-    app.classList.add('changing'); app.classList.remove('late');
-    play(SND.star);
-    dress(idx + 1, null);
-    $('buddy').classList.add('cheer');
-    $('oopsy').classList.add('goof');
-    all('.oo-' + list[idx].key + ', .w-' + list[idx].key).forEach(n => { n.classList.remove('pop'); void n.getBoundingClientRect(); n.classList.add('pop'); });
-    markSteps(); saveRun();
+  function toggle(key) {
+    const now = Date.now();
+    if (state === 'done' || now - (tapped[key] || 0) < 700) return; // an excited double tap counts once
+    tapped[key] = touched = now;
+    calm(); hush(); ensureAudio();
+    const row = document.querySelector(`.item[data-key="${key}"]`);
+    if (did.includes(key)) { // take the check off again
+      did = did.filter(k => k !== key); setState(did.length ? 'running' : 'ready');
+      row.classList.remove('just'); play(SND.pop); markList(); drive(); showNext(); saveRun();
+      return;
+    }
+    did.push(key); setState('running'); lockScreen(); saveRun();
+    all('.item.just').forEach(b => b.classList.remove('just')); void row.offsetWidth; row.classList.add('just');
+    markList(); drive(); play(SND.star);
+    const r = row.querySelector('.box').getBoundingClientRect(); confetti.burst(r.left + r.width / 2, r.top + r.height / 2);
+    // Buddy did it right and cheers, Oopsy got it all wrong
+    dress(null);
+    $('oopsy').classList.remove('spin'); $('buddy').classList.add('cheer'); $('oopsy').classList.add('goof');
+    all('.oo-' + key + ', .w-' + key).forEach(n => { n.classList.remove('pop'); void n.getBoundingClientRect(); n.classList.add('pop'); });
     if (!BED) after(250, () => play(SND.giggle));
-    chg = after(500, () => { if (changing) say(list[idx].key + '_done'); });
-    chg2 = after(prefs.voice === 'off' || muted ? 2800 : 5200, () => { if (!changing) return; if (state !== 'running') return; if (idx + 1 >= list.length) finish(); else startStep(idx + 1); });
+    after(500, () => say(key + '_done'));
+    after(prefs.voice === 'off' || muted ? 2800 : 5200, () => { if (did.length >= list.length) finish(); else showNext(true); });
   }
-  function begin() {
-    list = prefs.steps.filter(s => s.on).map(s => ({ key: s.key, min: s.min }));
-    ensureAudio(); lockScreen(); confetti.stop();
-    setState('running'); drawSteps(); last = Date.now();
-    play(SND.start); startStep(0);
-  }
-  function pause() {
-    if (state !== 'running') return;
-    if (changing) { if (idx + 1 >= list.length) { finish(); return; } startStep(idx + 1, true); }
-    clearTimeout(chg); setState('paused'); music(false); hush(); unlockScreen(); saveRun();
-  }
-  function resume() { ensureAudio(); last = Date.now(); setState('running'); lockScreen(); startMusic(); say(list[idx].key); }
   function reset() {
-    clearTimeout(chg); clearTimeout(chg2); changing = false; late = false;
-    app.classList.remove('changing', 'late'); $('oopsy').classList.remove('goof', 'spin');
-    confetti.stop(); stopLive(); hush(); unlockScreen();
-    list = prefs.steps.filter(s => s.on).map(s => ({ key: s.key, min: s.min })); idx = 0; elapsed = 0;
-    setState('ready'); saveRun(); drawSteps(); dress(0, null); if (!BED) $('buddy').classList.add('sleepy'); drawTrack();
+    calm(); confetti.stop(); stopLive(); hush(); unlockScreen();
+    list = prefs.steps.filter(s => s.on); did = []; tapped = {};
+    setState('ready'); saveRun(); drawList(); drive(true); showNext();
   }
   function finish() {
-    clearTimeout(chg); clearTimeout(chg2); changing = false;
-    app.classList.remove('changing', 'late'); setState('done'); saveRun(); markSteps();
+    calm(); touched = Date.now(); setState('done'); saveRun();
     music(false); hush();
     if (BED) { // bedtime ends quietly: a soft bell, one last lullaby, and the screen slowly dims
-      play(SND.bell); after(1500, () => { if (state === 'done') say('done'); });
-      after(5500, () => { if (state === 'done' && prefs.music !== 'off') lastLullaby(); });
-      setTimeout(() => { if (state === 'done') unlockScreen(); }, 60000);
-    } else { play(SND.fanfare); confetti.start(); after(1700, () => { if (state === 'done') say('done'); }); unlockScreen(); }
+      play(SND.bell); after(1500, () => say('done'));
+      after(5500, () => { if (prefs.music !== 'off') { songOn = Date.now(); music(true); } });
+      after(60000, unlockScreen);
+    } else { play(SND.fanfare); confetti.start(); after(1700, () => say('done')); unlockScreen(); }
   }
-  function lastLullaby() { songOn = Date.now(); music(true); }
-  $('playBtn').addEventListener('click', () => { if (state === 'ready') begin(); else if (state === 'paused') resume(); });
-  $('checkBtn').addEventListener('click', finishStep);
-  $('pauseBtn').addEventListener('click', pause);
-  $('restartBtn').addEventListener('click', reset);
+  $('list').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) toggle(b.dataset.key); });
   $('againBtn').addEventListener('click', reset);
-  $('backBtn').addEventListener('click', () => {
-    if (idx === 0 || changing) return;
-    startStep(idx - 1, state === 'paused');
-  });
-  // tap the bubble to hear the step again, tap a friend for something silly
-  $('bubble').addEventListener('click', () => { if (state === 'running' && !changing) { play(SND.pop); say(list[idx].key); } });
-  $('oopsy').addEventListener('click', () => { if (changing) return; ensureAudio(); play(SND.giggle); const o = $('oopsy'); o.classList.remove('spin'); void o.getBoundingClientRect(); o.classList.add('spin'); setTimeout(() => o.classList.remove('spin'), 820); });
-  $('buddy').addEventListener('click', () => { if (changing) return; ensureAudio(); play(SND.pop); $('buddy').classList.add('cheer'); setTimeout(() => { if (!changing) $('buddy').classList.remove('cheer'); }, 900); });
+  // tap Buddy to hear what is next, tap Oopsy for something silly
+  $('oopsy').addEventListener('click', () => { if ($('oopsy').classList.contains('goof')) return; ensureAudio(); play(SND.giggle); const o = $('oopsy'); o.classList.remove('spin'); void o.getBoundingClientRect(); o.classList.add('spin'); setTimeout(() => o.classList.remove('spin'), 820); });
+  $('buddy').addEventListener('click', () => { if ($('buddy').classList.contains('cheer')) return; ensureAudio(); play(SND.pop); say(nextStep()); });
 
-  function tick() {
-    const now = Date.now(), dt = Math.max(0, now - last); last = now;
-    if (songOn && now - songOn > CFG.songMs - 250 && (prefs.music === 'some' || state === 'done')) { songOn = 0; music(false); }
-    if (state === 'running' && !changing) {
-      elapsed += dt * SPEED;
-      if (!late && elapsed >= stepMs()) { late = true; app.classList.add('late'); nextLate = now; }
-      // time is up: the bus (or turtle) waits. It reminds three times, a minute apart, and never moves on by itself.
-      if (late && now >= nextLate && lateSays < 3) { lateSays++; nextLate = now + 60000; play(BED ? SND.bell : SND.honk); after(900, () => { if (state === 'running' && late && !changing) say('late'); }); }
-      drawTrack();
-    }
-  }
-  setInterval(tick, 100);
-  setInterval(() => { if (state === 'running') saveRun(); }, 5000);
+  // "a little" music: stop after one time through the song
+  setInterval(() => { if (songOn && Date.now() - songOn > CFG.songMs - 250 && (prefs.music === 'some' || state === 'done')) { songOn = 0; music(false); } }, 100);
 
   // ---------- grown-up settings ----------
   function renderSheet() {
@@ -1011,27 +979,24 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     all('#musicChips button').forEach(b => b.classList.toggle('on', b.dataset.m === prefs.music));
     $('srows').innerHTML = prefs.steps.map((s, i) => `<div class="srow${s.on ? '' : ' off'}" data-i="${i}">
       <button class="tog" data-a="tog" aria-pressed="${s.on}" aria-label="${INFO[s.key].name}">${icon(s.key)}</button><span class="nm">${INFO[s.key].name}</span>
-      <button class="rb" data-a="less" aria-label="Less time" ${s.min <= 1 ? 'disabled' : ''}>&minus;</button><span class="mn">${s.min} min</span><button class="rb" data-a="more" aria-label="More time" ${s.min >= 45 ? 'disabled' : ''}>+</button>
       <button class="rb" data-a="up" aria-label="Move earlier" ${i ? '' : 'disabled'}>&uarr;</button></div>`).join('');
-    $('total').textContent = 'About ' + prefs.steps.filter(s => s.on).reduce((a, s) => a + s.min, 0) + ' minutes in all';
   }
   let changed = false;
-  $('gearBtn').addEventListener('click', () => { pause(); changed = false; renderSheet(); $('sheet').hidden = false; });
-  // new steps or minutes start fresh; a change of voice or music keeps the place
+  $('gearBtn').addEventListener('click', () => { changed = false; renderSheet(); $('sheet').hidden = false; });
+  // a changed list starts fresh; a change of voice or music keeps the checks
   function closeSheet() { $('sheet').hidden = true; if (changed) reset(); }
   $('sheetX').addEventListener('click', closeSheet);
+  $('clearBtn').addEventListener('click', () => { reset(); $('sheet').hidden = true; });
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
   $('srows').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const i = Number(b.closest('.srow').dataset.i), s = prefs.steps[i], a = b.dataset.a;
     if (a === 'tog') { if (s.on && prefs.steps.filter(x => x.on).length === 1) return; s.on = !s.on; }
-    if (a === 'less') s.min = Math.max(1, s.min - 1);
-    if (a === 'more') s.min = Math.min(45, s.min + 1);
     if (a === 'up' && i) prefs.steps.splice(i - 1, 0, prefs.steps.splice(i, 1)[0]);
     changed = true; savePrefs(); renderSheet();
   });
   $('voiceChips').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; prefs.voice = v; savePrefs(); renderSheet(); if (v !== 'off') say(prefs.steps[0].key); });
-  $('musicChips').addEventListener('click', e => { const m = e.target.dataset.m; if (!m) return; prefs.music = m; savePrefs(); renderSheet(); });
+  $('musicChips').addEventListener('click', e => { const m = e.target.dataset.m; if (!m) return; prefs.music = m; savePrefs(); renderSheet(); if (m === 'off') music(false); });
 
   // ---------- confetti ----------
   const confetti = (() => {
@@ -1050,7 +1015,8 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
       c2.clearRect(0, 0, innerWidth, innerHeight);
       if (performance.now() < until && parts.length < 220) add(4);
       parts.forEach(p => {
-        p.x += p.vx + Math.sin(p.a) * 1.2; p.y += p.vy; p.a += p.va;
+        if (p.pop) p.vy += BED ? 0.05 : 0.35; // thrown from a check box, then falls
+        p.x += p.vx + Math.sin(p.a) * (p.pop ? 0 : 1.2); p.y += p.vy; p.a += p.va;
         c2.save(); c2.translate(p.x, p.y); c2.rotate(p.a); c2.fillStyle = p.c;
         if (p.shape === 0) c2.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
         else if (p.shape === 1) { c2.beginPath(); c2.arc(0, 0, p.r / 2.4, 0, Math.PI * 2); c2.fill(); }
@@ -1064,26 +1030,32 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     return {
       fit: size,
       start() { size(); parts = []; add(120); until = performance.now() + 6000; if (!running) { running = true; requestAnimationFrame(tick); } },
+      burst(x, y) {
+        if (!running) size();
+        for (let i = 0; i < (BED ? 12 : 34); i++) {
+          const a = Math.random() * Math.PI * 2, v = (BED ? 1 : 3) + Math.random() * (BED ? 2 : 8);
+          parts.push({ pop: true, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (BED ? 1.5 : 5), r: 8 + Math.random() * 11, a: Math.random() * 6, va: Math.random() * .3 - .15, c: BED ? '#ffe36b' : colors[i % colors.length], shape: BED ? 2 : i % 3 });
+        }
+        if (!running) { running = true; requestAnimationFrame(tick); }
+      },
       stop() { running = false; parts = []; c2.clearRect(0, 0, cv.width, cv.height); },
     };
   })();
 
-  layout(); open();
-  function open() {
+  let savedChecks = null;
+  try { savedChecks = localStorage.getItem(runKey); } catch (e) {}
+  reset();
+  // the page was closed in the middle of the routine: put the checks back
+  const putBack = keys => { did = keys.filter(k => list.some(s => s.key === k)); setState(did.length ? 'running' : 'ready'); touched = Date.now(); markList(); drive(true); showNext(); };
+  // test hooks: ?checked=2 opens with two checked, &cheer=1 checks one more, ?done=1 the ending
+  if (params.get('done')) { did = list.map(s => s.key); finish(); }
+  else if (params.get('checked') !== null) {
+    putBack(list.slice(0, Number(params.get('checked'))).map(s => s.key));
+    if (params.get('cheer')) toggle(nextStep());
+  } else {
     let run = null;
-    try { run = JSON.parse(localStorage.getItem(runKey)); } catch (e) {}
-    reset();
-    // the page was reloaded in the middle of the routine: come back to the same step, paused
-    if (run && run.list && run.list.length && run.list.every(s => INFO[s.key]) && Date.now() - run.at < 90 * 60000) {
-      list = run.list; setState('paused'); drawSteps(); startStep(clamp(run.idx, 0, list.length - 1), true); elapsed = run.elapsed || 0; drawTrack(); saveRun();
-    }
-  }
-  // test hooks: ?step=2 opens on a step, &t=0.5 part-way through it, &cheer=1 its little celebration, ?done=1 the ending
-  if (params.get('done')) { setState('running'); finish(); }
-  else if (params.get('step') !== null) {
-    setState('running'); drawSteps(); startStep(clamp(Number(params.get('step')), 0, list.length - 1), true);
-    elapsed = (Number(params.get('t')) || 0) * stepMs(); last = Date.now(); readyAt = 0; drawTrack();
-    if (params.get('cheer')) finishStep();
+    try { run = JSON.parse(savedChecks); } catch (e) {}
+    if (run && Array.isArray(run.did) && Date.now() - run.at < STALE) { putBack(run.did); touched = run.at; saveRun(); if (did.length && !nextStep()) finish(); }
   }
 })();
 </script>
