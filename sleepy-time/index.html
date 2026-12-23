@@ -111,6 +111,8 @@
   .w, .oo, .act, .o { display: none; }
   .ending { display: none; }
   .show { display: inline; }
+  .frame { fill: #fff; } .bars { stroke: #fff; } .curtain { fill: #ff9f8a; stroke: #e57f6a; stroke-width: 3; stroke-linejoin: round; } .curtainFold { stroke: #e57f6a; stroke-width: 3; fill: none; stroke-linecap: round; } .rail { fill: #d9975f; }
+  .bed .frame { fill: #cfc4fa; } .bed .bars { stroke: #cfc4fa; } .bed .curtain { fill: #7a63cf; stroke: #6049b4; } .bed .curtainFold { stroke: #6049b4; } .bed .rail { fill: #b79af2; } .bed #winHills { filter: brightness(.55) saturate(.7) hue-rotate(40deg); }
   body:not(.bed) .onlyBed, body.bed .onlySchool { display: none; }
   .sleeve { fill: none; stroke: #b3a5ff; }
   #buddy[data-o="day"] .sleeve { stroke: #3558b8; } #buddy[data-o="robe"] .sleeve { stroke: #dff0fb; }
@@ -166,8 +168,16 @@
 <body class="ready bed">
 <svg id="world" aria-label="A boy and a silly orange dinosaur getting ready together">
   <defs>
-    <linearGradient id="wallDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#ffb98f"/></linearGradient>
-    <linearGradient id="wallNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4bb0"/><stop offset="1" stop-color="#8a6fcf"/></linearGradient>
+    <linearGradient id="cornerShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1f4a" stop-opacity=".28"/><stop offset="1" stop-color="#3a1f4a" stop-opacity="0"/></linearGradient>
+    <linearGradient id="doorShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#a83a10" stop-opacity=".18"/></linearGradient>
+    <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe49a" stop-opacity=".6"/><stop offset="1" stop-color="#ffe49a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ringG" cx="42%" cy="32%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffe6c4"/></radialGradient>
+    <radialGradient id="skinG" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#f3c39a"/><stop offset=".65" stop-color="#e3ab7e"/><stop offset="1" stop-color="#cc8f62"/></radialGradient>
+    <linearGradient id="shirtG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f78e0"/><stop offset="1" stop-color="#2a479c"/></linearGradient>
+    <linearGradient id="pjG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cabfff"/><stop offset="1" stop-color="#9c8bf2"/></linearGradient>
+    <linearGradient id="frillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ce6d2"/><stop offset="1" stop-color="#1fa594"/></linearGradient>
+    <linearGradient id="bellyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e4"/><stop offset="1" stop-color="#ffe0a6"/></linearGradient>
+    <g id="wallGrads"></g>
     <linearGradient id="winDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset="1" stop-color="#ffe9b8"/></linearGradient>
     <linearGradient id="winDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5bd0"/><stop offset="1" stop-color="#ff9f8a"/></linearGradient>
     <linearGradient id="endDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58bfff"/><stop offset="1" stop-color="#d8f4ff"/></linearGradient>
@@ -254,8 +264,8 @@
 
     <!-- Buddy's head, reused in the bus and the bed. Same boy as in the other timers. -->
     <g id="buddyHair"><path d="M27,52 C22,30 34,14 50,16 C50,6 64,4 70,12 C78,4 92,10 90,22 C100,26 98,40 93,50 C90,40 84,36 80,34 C82,42 76,44 72,36 C70,44 62,44 60,35 C56,44 48,42 50,34 C44,40 36,40 34,36 C32,44 30,48 27,52 Z" fill="#1c1714"/>
-      <path d="M56,10 C54,2 60,-2 64,2 M74,12 C80,4 86,6 86,10 M40,22 C32,14 26,20 28,24" stroke="#1c1714" stroke-width="5" fill="none" stroke-linecap="round"/></g>
-    <g id="buddyFace"><circle cx="28" cy="58" r="7" fill="#d9a074"/><circle cx="92" cy="58" r="7" fill="#d9a074"/><circle cx="60" cy="56" r="32" fill="#e3ab7e"/>
+      <path d="M56,10 C54,2 60,-2 64,2 M74,12 C80,4 86,6 86,10 M40,22 C32,14 26,20 28,24" stroke="#1c1714" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M42,24 Q52,17 60,22 M72,19 Q80,17 84,24" stroke="#6a564c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/></g>
+    <g id="buddyFace"><circle cx="28" cy="58" r="7" fill="#d9a074"/><circle cx="92" cy="58" r="7" fill="#d9a074"/><circle cx="60" cy="56" r="32" fill="url(#skinG)"/>
       <use href="#buddyHair"/><circle cx="38" cy="64" r="6" fill="#ff8f8f" opacity=".45"/><circle cx="82" cy="64" r="6" fill="#ff8f8f" opacity=".45"/></g>
     <g id="eyesOpen"><path d="M40,40 Q46,36 52,39 M68,39 Q74,36 80,40" stroke="#1c1714" stroke-width="3" fill="none" stroke-linecap="round"/>
       <ellipse cx="47" cy="51" rx="6" ry="7" fill="#3a2418"/><circle cx="49" cy="48" r="2.200" fill="#fff"/><ellipse cx="73" cy="51" rx="6" ry="7" fill="#3a2418"/><circle cx="75" cy="48" r="2.200" fill="#fff"/></g>
@@ -264,7 +274,7 @@
 
     <!-- Oopsy's head: a baby three-horned dino. Centre of face = 0,0 -->
     <g id="oopHead" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M-56,8 C-72,-18 -58,-52 -34,-50 C-24,-68 24,-68 34,-50 C58,-52 72,-18 56,8 Z" fill="#33c6b4" stroke="#14796d" stroke-width="5"/>
+      <path d="M-56,8 C-72,-18 -58,-52 -34,-50 C-24,-68 24,-68 34,-50 C58,-52 72,-18 56,8 Z" fill="url(#frillG)" stroke="#14796d" stroke-width="5"/>
       <g fill="#ffe36b"><circle cx="-50" cy="-20" r="6"/><circle cx="-34" cy="-40" r="5"/><circle cx="34" cy="-40" r="5"/><circle cx="50" cy="-20" r="6"/><circle cx="0" cy="-53" r="5"/></g>
       <path d="M-26,-24 L-34,-54 L-10,-32 Z M26,-24 L34,-54 L10,-32 Z" fill="#fff6d8" stroke="#c9a86a" stroke-width="4"/>
       <ellipse cx="0" cy="2" rx="46" ry="38" fill="url(#oopG)" stroke="#b5560e" stroke-width="5"/>
@@ -278,15 +288,15 @@
 
   <!-- ======== the room ======== -->
   <g id="room">
-    <rect id="wall" x="0" y="0"/>
-    <g id="wallDots"></g>
-    <g id="window"><rect x="-74" y="-66" width="148" height="132" rx="18" fill="#fff"/><rect id="winSky" x="-62" y="-54" width="124" height="108" rx="10"/>
-      <g id="winSun"><circle r="22" fill="#ffe14d" stroke="#ffb52e" stroke-width="4"/><circle cx="-7" cy="-3" r="2.600" fill="#7a4a00"/><circle cx="7" cy="-3" r="2.600" fill="#7a4a00"/><path d="M-7,5 Q0,12 7,5" stroke="#7a4a00" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+    <clipPath id="winClip"><rect x="-62" y="-54" width="124" height="108" rx="10"/></clipPath>
+    <g id="roomArt"></g>
+    <g id="window"><rect class="frame" x="-74" y="-66" width="148" height="132" rx="18"/><rect id="winSky" x="-62" y="-54" width="124" height="108" rx="10"/>
+            <g clip-path="url(#winClip)"><g id="winSun"><circle r="22" fill="#ffe14d" stroke="#ffb52e" stroke-width="4"/><circle cx="-7" cy="-3" r="2.600" fill="#7a4a00"/><circle cx="7" cy="-3" r="2.600" fill="#7a4a00"/><path d="M-7,5 Q0,12 7,5" stroke="#7a4a00" stroke-width="3" fill="none" stroke-linecap="round"/></g></g><g id="winHills" clip-path="url(#winClip)"><path d="M-62,54 V26 Q-34,4 -4,24 T62,20 V54 Z" fill="#8ed67e"/><path d="M-62,54 V40 Q-20,26 20,40 T62,38 V54 Z" fill="#6cc266"/><g fill="#fff" opacity=".9"><ellipse cx="-30" cy="-30" rx="18" ry="7"/><ellipse cx="-22" cy="-35" rx="11" ry="8"/></g></g>
       <rect id="winDark" x="-62" y="-54" width="124" height="108" rx="10" fill="#17154a" opacity="0"/>
       <g id="winStars" fill="#ffe36b"></g><path id="winMoon" d="M6,-20 A20,20 0 1 0 22,12 A17,17 0 0 1 6,-20 Z" fill="#fff3b0" opacity="0"/>
-      <path d="M0,-54 V54 M-62,0 H62" stroke="#fff" stroke-width="7"/><rect x="-82" y="60" width="164" height="14" rx="7" fill="#fff"/></g>
-    <rect id="floor" x="0"/>
-    <ellipse id="rug" ry="30" fill="#ff8fb8" opacity=".75"/><ellipse id="rug2" ry="20" fill="#ffd1e2" opacity=".8"/>
+      <path class="bars" d="M0,-54 V54 M-62,0 H62" stroke-width="7"/><rect class="frame" x="-82" y="60" width="164" height="14" rx="7"/>
+      <g class="curtain"><path d="M-92,-74 H-34 C-38,-30 -60,6 -72,16 L-70,58 Q-82,64 -94,58 Z"/><path d="M92,-74 H34 C38,-30 60,6 72,16 L70,58 Q82,64 94,58 Z"/></g><path class="curtainFold" d="M-80,-68 Q-78,-20 -84,14 M-62,-68 Q-62,-28 -74,8 M80,-68 Q78,-20 84,14 M62,-68 Q62,-28 74,8"/><rect class="rail" x="-102" y="-84" width="204" height="13" rx="6.500"/></g>
+    <g id="rugG"><path id="rugFringe" stroke-width="9" fill="none" stroke-dasharray="4 7"/><ellipse class="ring"/><ellipse class="ring"/><ellipse class="ring"/></g>
   </g>
 
   <!-- ======== the two friends ======== -->
@@ -303,8 +313,8 @@
         <g class="w w-shoes"><path d="M32,190 C30,176 42,176 56,178 V190 Z" fill="#ff5a5a" stroke="#a81f1f" stroke-width="3" stroke-linejoin="round"/><path d="M88,190 C90,176 78,176 64,178 V190 Z" fill="#ff5a5a" stroke="#a81f1f" stroke-width="3" stroke-linejoin="round"/><path d="M30,191 H57 M63,191 H90" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
       </g>
       <!-- body -->
-      <g class="o o-pj"><rect x="32" y="82" width="56" height="60" rx="18" fill="#b3a5ff" stroke="#5443a8" stroke-width="2.500"/><g fill="#ffe36b"><use href="#starP" transform="translate(48,104) scale(.6)"/><use href="#starP" transform="translate(74,118) scale(.6)"/><use href="#starP" transform="translate(50,128) scale(.5)"/></g></g>
-      <g class="o o-day"><rect x="32" y="82" width="56" height="60" rx="18" fill="#3558b8" stroke="#1f2f6c" stroke-width="2.500"/><circle cx="60" cy="112" r="11" fill="#4cd964"/><circle cx="56" cy="108" r="3.400" fill="#fff"/><circle cx="64" cy="108" r="3.400" fill="#fff"/><circle cx="56.500" cy="108.500" r="1.600" fill="#222"/><circle cx="64.500" cy="108.500" r="1.600" fill="#222"/><path d="M54,115 Q60,120 66,115" stroke="#1f7a35" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+      <g class="o o-pj"><rect x="32" y="82" width="56" height="60" rx="18" fill="url(#pjG)" stroke="#5443a8" stroke-width="2.500"/><g fill="#ffe36b"><use href="#starP" transform="translate(48,104) scale(.6)"/><use href="#starP" transform="translate(74,118) scale(.6)"/><use href="#starP" transform="translate(50,128) scale(.5)"/></g></g>
+      <g class="o o-day"><rect x="32" y="82" width="56" height="60" rx="18" fill="url(#shirtG)" stroke="#1f2f6c" stroke-width="2.500"/><circle cx="60" cy="112" r="11" fill="#4cd964"/><circle cx="56" cy="108" r="3.400" fill="#fff"/><circle cx="64" cy="108" r="3.400" fill="#fff"/><circle cx="56.500" cy="108.500" r="1.600" fill="#222"/><circle cx="64.500" cy="108.500" r="1.600" fill="#222"/><path d="M54,115 Q60,120 66,115" stroke="#1f7a35" stroke-width="2" fill="none" stroke-linecap="round"/></g>
       <g class="o o-robe"><path d="M34,84 H86 L94,164 H26 Z" fill="#fff" stroke="#8fc4e8" stroke-width="3" stroke-linejoin="round"/><path d="M48,84 L60,108 L72,84 M60,108 V162" stroke="#8fc4e8" stroke-width="4" fill="none"/><path d="M30,128 H90" stroke="#6fc3ff" stroke-width="8"/></g>
       <g class="w w-bag"><path d="M42,84 V120 M78,84 V120" stroke="#1f7a35" stroke-width="8" stroke-linecap="round"/></g>
       <!-- arms: down, or up for a cheer. Sleeve colour follows the outfit. -->
@@ -331,7 +341,7 @@
     <g id="oopPos"><g id="oopsy"><g stroke-linejoin="round" stroke-linecap="round">
       <ellipse cx="0" cy="2" rx="50" ry="7" fill="rgba(60,30,60,.2)"/>
       <g class="oopTail"><path d="M30,-30 C60,-24 78,-36 86,-58 C92,-30 72,-2 28,-6 Z" fill="url(#oopG)" stroke="#b5560e" stroke-width="5"/></g>
-      <ellipse cx="0" cy="-42" rx="42" ry="42" fill="url(#oopG)" stroke="#b5560e" stroke-width="5"/><ellipse cx="0" cy="-34" rx="27" ry="29" fill="#fff0cf"/>
+      <ellipse cx="0" cy="-42" rx="42" ry="42" fill="url(#oopG)" stroke="#b5560e" stroke-width="5"/><ellipse cx="0" cy="-34" rx="27" ry="29" fill="url(#bellyG)"/><path d="M-18,-44 Q0,-38 18,-44 M-22,-31 Q0,-24 22,-31 M-18,-18 Q0,-12 18,-18" stroke="#efc887" stroke-width="3" fill="none"/>
       <g fill="#b06ae0"><circle cx="-33" cy="-54" r="5"/><circle cx="34" cy="-50" r="5"/><circle cx="35" cy="-34" r="3.500"/></g>
       <ellipse cx="-22" cy="-4" rx="18" ry="11" fill="url(#oopG)" stroke="#b5560e" stroke-width="4"/><ellipse cx="22" cy="-4" rx="18" ry="11" fill="url(#oopG)" stroke="#b5560e" stroke-width="4"/>
       <path d="M-30,-4 v5 M-22,-3 v6 M-14,-4 v5 M14,-4 v5 M22,-3 v6 M30,-4 v5" stroke="#fff6d8" stroke-width="4"/>
@@ -354,7 +364,7 @@
 
   <!-- ======== the big "do this now" bubble ======== -->
   <g id="bubblePos"><g id="bubble">
-    <circle r="112" fill="#fff" opacity=".35"/><circle id="ringBg" r="100" fill="#fffdf6" stroke="#fff" stroke-width="10"/>
+    <circle r="112" fill="#fff" opacity=".35"/><circle cy="7" r="106" fill="#3a1f4a" opacity=".16"/><circle id="ringBg" r="100" fill="url(#ringG)" stroke="#fff" stroke-width="12"/><path d="M-78,-38 A87,87 0 0 1 -30,-82" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
     <g id="propSlot" class="bob"></g>
   </g></g>
 
@@ -668,7 +678,126 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
 
   // ---------- the scene ----------
   const world = $('world');
-  let W = 400, H = 760, trk = { x0: 40, x1: 360, y: 600 };
+  let W = 400, H = 760, geo = {}, trk = { x0: 40, x1: 360, y: 600 };
+  // ---------- the rooms ----------
+  // Every step happens in its own room (bathroom, bedroom, kitchen, hallway), so the picture changes with the step.
+  // Pieces are drawn from an origin on the floor line or on the wall, then placed at the left or right edge, beside the friends.
+  const ROOM_OF = { potty: 'bath', teeth: 'bath', bath: 'bath', clothes: 'bedroom', pjs: 'bedroom', story: 'bedroom', bed: 'bedroom', food: 'kitchen', shoes: 'hall', bag: 'hall' };
+  const PAL = BED ? {
+    bath: { wall: ['#4d5fb8', '#7b86d8'], tile: '#8f9ae6', trim: '#aab4f5', fl: ['#5a55ad', '#4b4598'], line: '#3c3a86', rug: ['#5fb7d6', '#8fd6ea', '#c9f0fa'] },
+    bedroom: { wall: ['#54449f', '#8a6fcf'], tile: '#6b58b8', trim: '#a08be0', fl: ['#6a4a8e', '#5f4183'], line: '#4c3370', rug: ['#d86fa6', '#f29cc4', '#ffd1e2'] },
+  } : {
+    bath: { wall: ['#c9f2f4', '#9adfe4'], tile: '#fff', trim: '#fff', fl: ['#e9fbfb', '#a9dde2'], line: '#8accd3', rug: ['#ff9d5c', '#ffc08f', '#ffe3c9'] },
+    bedroom: { wall: ['#ffe3a3', '#ffc794'], tile: '#fff0c4', trim: '#fff3da', fl: ['#d99a63', '#cf8c55'], line: '#b8743f', rug: ['#f0699b', '#ff9cc0', '#ffd6e5'] },
+    kitchen: { wall: ['#fff0b8', '#ffdf8f'], tile: '#fff8dc', trim: '#fff', fl: ['#fff1d6', '#f5b78a'], line: '#e39f70', rug: ['#4fb6a8', '#86d6ca', '#c9f1ea'] },
+    hall: { wall: ['#c7e8b4', '#a5d79a'], tile: '#d9f2c8', trim: '#f4ffe9', fl: ['#d99a63', '#cf8c55'], line: '#b8743f', rug: ['#4d8fe0', '#86b8f2', '#cfe4ff'] },
+  };
+  let room = '';
+  const starAt = (x, y, s, f) => `<use href="#starP" transform="translate(${x},${y}) scale(${s})" fill="${f}"/>`;
+
+  function floorArt(p, planks, y0) {
+    const mid = W / 2, h = H - y0; let s = `<rect x="0" y="${y0}" width="${W}" height="${h + 4}" fill="${p.fl[1]}"/>`;
+    const rows = [0]; for (let y = 0, d = planks ? 22 : 17; y < h; d *= 1.32) { y += d; rows.push(y); }
+    const X = (i, y) => mid + i * (planks ? 74 : 44) * (0.75 + y / h * 1.15); // things nearer to us are wider
+    const n = Math.ceil(W / (planks ? 74 : 44) / 1.3) + 1;
+    for (let r = 0; r < rows.length - 1; r++) for (let i = -n; i < n; i++) {
+      if ((i + r) & 1) continue;
+      const a = rows[r], b = rows[r + 1];
+      s += planks
+        ? `<path d="M${X(i, a).toFixed(1)},${y0 + a} H${X(i + 1, a).toFixed(1)} L${X(i + 1, b).toFixed(1)},${y0 + b} H${X(i, b).toFixed(1)} Z" fill="${p.fl[0]}" opacity=".75"/>`
+        : `<path d="M${X(i, a).toFixed(1)},${y0 + a} H${X(i + 1, a).toFixed(1)} L${X(i + 1, b).toFixed(1)},${y0 + b} H${X(i, b).toFixed(1)} Z" fill="${p.fl[0]}"/>`;
+    }
+    if (planks) rows.forEach(y => { s += `<path d="M0,${y0 + y} H${W}" stroke="${p.line}" stroke-width="2" opacity=".45"/>`; });
+    // soft shadow where the wall meets the floor
+    return s + `<rect x="0" y="${y0}" width="${W}" height="60" fill="url(#cornerShade)"/>`;
+  }
+  function wallArt(k, p, y0) {
+    let s = `<rect x="0" y="0" width="${W}" height="${y0}" fill="url(#wall-${k})"/>`;
+    if (k === 'bath') {
+      const t = 42;
+      for (let y = y0 - t, r = 0; y > y0 - 6 * t; y -= t, r++) for (let x = 0, c = 0; x < W; x += t, c++)
+        s += `<rect x="${x + 2}" y="${y + 2}" width="${t - 4}" height="${t - 4}" rx="6" fill="${p.tile}" opacity="${(BED ? 0.16 : 0.42) + ((r * 5 + c * 3) % 7 === 0 ? 0.22 : 0)}"/><path d="M${x + 8},${y + 16} V${y + 8} H${x + 18}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity="${BED ? 0.18 : 0.8}"/>`;
+      s += `<rect x="0" y="${y0 - 5 * t - 12}" width="${W}" height="12" fill="${p.trim}"/>`;
+    } else if (k === 'kitchen') {
+      for (let x = 0; x < W; x += 36) s += `<rect x="${x}" y="0" width="18" height="${y0}" fill="${p.tile}" opacity=".55"/>`;
+    } else {
+      for (let x = -10; x < W + 20; x += 58) s += `<rect x="${x}" y="0" width="26" height="${y0}" fill="${p.tile}" opacity="${BED ? 0.35 : 0.4}"/>`;
+      if (k === 'bedroom') for (let y = 30, r = 0; y < y0 - 60; y += 64, r++) for (let x = r % 2 * 58 + 32; x < W; x += 116) s += starAt(x, y, 0.75, BED ? 'rgba(255,240,180,.4)' : 'rgba(255,255,255,.85)');
+      // panelling along the bottom of the wall
+      const ph = 66; s += `<rect x="0" y="${y0 - ph}" width="${W}" height="${ph}" fill="${p.trim}" opacity="${BED ? 0.45 : 0.85}"/><rect x="0" y="${y0 - ph - 8}" width="${W}" height="10" rx="4" fill="${p.trim}"/>`;
+      for (let x = 14; x < W; x += 78) s += `<rect x="${x}" y="${y0 - ph + 12}" width="58" height="${ph - 28}" rx="7" fill="none" stroke="${BED ? '#7a66c4' : k === 'hall' ? '#b9d9a6' : '#efcf9d'}" stroke-width="4" opacity=".8"/>`;
+    }
+    return s + `<rect x="0" y="${y0 - 12}" width="${W}" height="13" fill="${p.trim}"/>`;
+  }
+
+  // Furniture. Tone-on-tone outlines keep it behind the friends, who have the dark ones.
+  const N = (day, night) => BED ? night : day;
+  const FURN = {
+    sink: () => `<path d="M-16,-86 H16 L22,0 H-22 Z" fill="${N('#eef9fb', '#a9b0ea')}" stroke="${N('#8fc4cf', '#6d74c0')}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-56,-106 H56 C54,-78 34,-68 0,-68 C-34,-68 -54,-78 -56,-106 Z" fill="${N('#fff', '#c5caf5')}" stroke="${N('#8fc4cf', '#6d74c0')}" stroke-width="4"/><rect x="-62" y="-114" width="124" height="12" rx="6" fill="${N('#fff', '#d4d8fb')}" stroke="${N('#8fc4cf', '#6d74c0')}" stroke-width="4"/>
+      <path d="M0,-114 V-136 Q0,-148 -16,-146 V-138" stroke="${N('#a9bcc8', '#8d95d6')}" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <g transform="translate(36,-116)"><path d="M-6,-4 L-14,-34 M4,-4 L10,-36" stroke="#ff9f1c" stroke-width="5" stroke-linecap="round"/><path d="M-16,-42 l5,12 M12,-46 l-3,12" stroke="#fff" stroke-width="8"/><path d="M-13,-20 H13 L10,2 H-10 Z" fill="#ff7fb0" stroke="#d1588a" stroke-width="3" stroke-linejoin="round"/></g>`,
+    mirror: () => `<ellipse rx="46" ry="54" fill="${N('#ffd98a', '#c9a6f0')}"/><ellipse rx="37" ry="45" fill="${N('#e6fbff', '#8fa0ee')}"/><path d="M-20,14 L10,-28 M-4,24 L22,-12" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="${N(0.9, 0.35)}"/>`,
+    towel: () => `<path d="M-44,0 H44" stroke="${N('#b9cbd4', '#9aa2dc')}" stroke-width="7" stroke-linecap="round"/><path d="M-30,-3 H26 V74 H-30 Z" fill="${N('#ff9fc2', '#c77fc4')}" stroke="${N('#e57ba3', '#9e5aa6')}" stroke-width="3" stroke-linejoin="round"/><path d="M-30,52 H26 M-30,60 H26" stroke="#fff" stroke-width="4" opacity=".8"/>`,
+    duckShelf: () => `<rect x="-42" y="0" width="84" height="9" rx="4" fill="${N('#fff', '#b9bff2')}"/><g transform="translate(-18,-17) scale(.55)"><ellipse cx="0" cy="12" rx="32" ry="20" fill="#ffd23f"/><circle cx="-18" cy="-14" r="19" fill="#ffd23f"/><circle cx="-23" cy="-18" r="4.500" fill="#5a3a10"/><path d="M-36,-14 L-54,-8 L-36,-3 Z" fill="#ff7a2f"/></g>
+      <rect x="10" y="-34" width="18" height="34" rx="6" fill="#8fd18a"/><rect x="14" y="-42" width="10" height="9" rx="3" fill="#5ba85a"/>`,
+    plant: () => `<g fill="${N('#5cc46a', '#4a9c84')}" stroke="${N('#3b9d4d', '#357a70')}" stroke-width="3" stroke-linejoin="round"><path d="M0,-40 C-14,-70 -40,-84 -52,-80 C-46,-58 -24,-42 0,-38 Z"/><path d="M0,-40 C14,-74 40,-92 54,-88 C48,-62 24,-44 0,-38 Z"/><path d="M0,-40 C-12,-84 -4,-116 6,-124 C18,-104 16,-66 0,-38 Z"/></g>
+      <path d="M-24,-42 H24 L18,0 H-18 Z" fill="${N('#ff8a5c', '#c26a94')}" stroke="${N('#d9653a', '#994a74')}" stroke-width="4" stroke-linejoin="round"/><rect x="-28" y="-48" width="56" height="12" rx="5" fill="${N('#ffa27d', '#d586aa')}" stroke="${N('#d9653a', '#994a74')}" stroke-width="3"/>`,
+    lamp: () => `${BED ? '<circle cx="0" cy="-112" r="120" fill="url(#lampGlow)"/>' : ''}<rect x="-40" y="-62" width="80" height="62" rx="8" fill="${N('#fff', '#a98be0')}" stroke="${N('#e2c08e', '#7a5cb8')}" stroke-width="4"/><path d="M-32,-32 H32" stroke="${N('#e2c08e', '#7a5cb8')}" stroke-width="4"/><circle cy="-46" r="4.500" fill="${N('#ff9f1c', '#ffd98a')}"/><circle cy="-18" r="4.500" fill="${N('#ff9f1c', '#ffd98a')}"/>
+      <path d="M0,-62 V-96" stroke="${N('#c98a5a', '#6f52aa')}" stroke-width="8"/><ellipse cy="-64" rx="19" ry="6" fill="${N('#c98a5a', '#6f52aa')}"/><path d="M-20,-136 H20 L34,-94 H-34 Z" fill="${N('#ffb3cf', '#ffe49a')}" stroke="${N('#e88fb0', '#f2bd5a')}" stroke-width="4" stroke-linejoin="round"/>`,
+    shelf: () => `<rect x="-48" y="0" width="96" height="10" rx="4" fill="${N('#c98a5a', '#7b5cc0')}"/><path d="M-34,10 v9 M34,10 v9" stroke="${N('#a86d40', '#5f449c')}" stroke-width="7" stroke-linecap="round"/>
+      <rect x="-42" y="-38" width="11" height="38" rx="2" fill="#ff7a5c"/><rect x="-30" y="-44" width="12" height="44" rx="2" fill="#4fc3f7"/><rect x="-17" y="-34" width="10" height="34" rx="2" fill="#ffd23f"/><path d="M-4,0 L6,-38 L16,-35 L7,0 Z" fill="#8fd18a"/>
+      <g transform="translate(30,-15)"><path d="M-14,14 C-16,-2 -8,-8 0,-8 C10,-8 14,0 14,14 Z" fill="#b98cf0"/><circle cy="-15" r="12" fill="#b98cf0"/><circle cx="-4" cy="-17" r="2.200" fill="#3a2418"/><circle cx="4" cy="-17" r="2.200" fill="#3a2418"/><path d="M-4,-11 Q0,-8 4,-11" stroke="#3a2418" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-6,-26 l3,-6 l4,5 l4,-5 l3,7" fill="#ffd23f"/></g>`,
+    picture: () => `<rect x="-36" y="-30" width="72" height="60" rx="8" fill="${N('#fff', '#c9b6f5')}" stroke="${N('#f0a860', '#7b5cc0')}" stroke-width="5"/><path d="M-24,18 C-22,-6 2,-6 6,10 M6,10 C8,-12 12,-18 22,-16 M-18,16 V22 M0,14 V22" stroke="#3fae6a" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="-18" cy="-14" r="5" fill="#ffc21a"/>`,
+    toybox: () => `<circle cx="-22" cy="-62" r="19" fill="#ff6f6f"/><path d="M-40,-66 Q-22,-54 -4,-66" stroke="#fff" stroke-width="5" fill="none"/><path d="M14,-46 V-78 H36 V-46 Z" fill="#4fc3f7"/>${starAt(25, -64, 0.6, '#fff')}
+      <path d="M-50,-50 H50 L44,0 H-44 Z" fill="${N('#ffd06b', '#a585e6')}" stroke="${N('#dda23c', '#7a5cb8')}" stroke-width="4" stroke-linejoin="round"/><rect x="-55" y="-58" width="110" height="13" rx="6" fill="${N('#ffe19b', '#bda1f2')}" stroke="${N('#dda23c', '#7a5cb8')}" stroke-width="4"/>${starAt(0, -24, 1.3, '#fff')}`,
+    bunting: () => { let s = `<path d="M0,0 Q${W / 2},44 ${W},0" stroke="${N('#e2a86a', '#b7a4f0')}" stroke-width="3" fill="none"/>`; const c = ['#ff7f9f', '#4fc3f7', '#ffd23f', '#6fd07c', '#b98cf0'], n = Math.round(W / 46);
+      for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = W * t, y = 88 * t * (1 - t); s += BED ? `<circle cx="${x}" cy="${y + 8}" r="14" fill="url(#lampGlow)"/><circle class="tw" style="animation-delay:${-i * 0.7}s" cx="${x}" cy="${y + 8}" r="6" fill="${['#ffe49a', '#ffb3cf', '#a9e6ff'][i % 3]}"/>` : `<path d="M${x - 14},${y} H${x + 14} L${x},${y + 27} Z" fill="${c[i % 5]}"/>`; } return s; },
+    counter: () => { let s = `<rect x="-10" y="-92" width="${W + 20}" height="92" fill="#8fd3c4"/>`;
+      for (let x = 4; x < W; x += 74) s += `<rect x="${x}" y="-74" width="66" height="60" rx="8" fill="#a6e0d3" stroke="#74bfae" stroke-width="3"/><circle cx="${x + 56}" cy="-46" r="4.500" fill="#fff"/>`;
+      return s + `<rect x="-10" y="-100" width="${W + 20}" height="16" fill="#fff"/><rect x="-10" y="-86" width="${W + 20}" height="5" fill="#74bfae" opacity=".5"/>`; },
+    toaster: () => `<g class="r2"><path d="M-20,-46 q0,-16 14,-14 q14,-2 14,14 V-20 H-20 Z" fill="#e8b06a" stroke="#c4853c" stroke-width="3"/></g><rect x="-36" y="-40" width="64" height="40" rx="13" fill="#ff8a7a" stroke="#dd5f50" stroke-width="4"/><path d="M28,-26 h9" stroke="#dd5f50" stroke-width="6" stroke-linecap="round"/><path d="M-26,-28 H2" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>`,
+    fruit: () => `<circle cx="-14" cy="-32" r="13" fill="#ff6f6f"/><circle cx="12" cy="-34" r="13" fill="#ffa63d"/><path d="M-26,-34 C-20,-56 2,-62 16,-56 C4,-52 -8,-44 -12,-30 Z" fill="#ffdc4f"/><path d="M-36,-26 H36 C32,-6 18,0 0,0 C-18,0 -32,-6 -36,-26 Z" fill="#fff" stroke="#c9d6df" stroke-width="4"/>`,
+    jars: () => `<rect x="-48" y="0" width="96" height="10" rx="4" fill="#d9975f"/><path d="M-34,10 v9 M34,10 v9" stroke="#b87843" stroke-width="7" stroke-linecap="round"/><g stroke="#fff" stroke-width="3"><rect x="-42" y="-32" width="24" height="32" rx="6" fill="#ffc27a"/><rect x="-12" y="-38" width="24" height="38" rx="6" fill="#ff9fb8"/></g><rect x="-43" y="-40" width="26" height="9" rx="4" fill="#ff7a5c"/><rect x="-13" y="-46" width="26" height="9" rx="4" fill="#4fc3f7"/><path d="M20,-24 H40 V-6 Q40,0 34,0 H26 Q20,0 20,-6 Z" fill="#8fd18a"/><path d="M40,-19 q10,0 8,8 q-2,5 -8,4" stroke="#8fd18a" stroke-width="4" fill="none"/>`,
+    door: () => `<rect x="-60" y="-236" width="120" height="236" rx="12" fill="#fff"/><rect x="-49" y="-225" width="98" height="225" rx="7" fill="#ff8a5c"/><rect x="-49" y="-225" width="98" height="225" rx="7" fill="url(#doorShade)"/>
+      <circle cy="-168" r="36" fill="#fff"/><circle cy="-168" r="28" fill="#8fd6ff"/><path d="M-26,-158 Q0,-178 26,-158 A28,28 0 0 1 -26,-158 Z" fill="#8be36b"/><path d="M0,-196 V-140 M-28,-168 H28" stroke="#fff" stroke-width="5"/>
+      <rect x="-34" y="-110" width="68" height="40" rx="8" fill="none" stroke="#e0693a" stroke-width="4"/><rect x="-34" y="-58" width="68" height="44" rx="8" fill="none" stroke="#e0693a" stroke-width="4"/><circle cx="37" cy="-116" r="7" fill="#ffd23f" stroke="#d9a21c" stroke-width="3"/>`,
+    coats: () => `<rect x="-52" y="-6" width="104" height="13" rx="6" fill="#c98a5a"/><path d="M-30,4 v12 M26,4 v12" stroke="#a86d40" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-30,14 C-44,16 -52,24 -54,40 L-56,92 H-44 L-42,56 V102 H-18 V56 L-16,92 H-4 L-6,40 C-8,24 -16,16 -30,14 Z" fill="#ffc928" stroke="#dba010" stroke-width="3" stroke-linejoin="round"/><path d="M-30,18 V102" stroke="#dba010" stroke-width="3"/><circle cx="-25" cy="48" r="2.600" fill="#b87f00"/><circle cx="-25" cy="66" r="2.600" fill="#b87f00"/>
+      <path d="M8,34 C8,14 44,14 44,34 Z" fill="#4fa3f0" stroke="#2f7cc4" stroke-width="3"/><path d="M4,35 H52" stroke="#2f7cc4" stroke-width="7" stroke-linecap="round"/><path d="M20,44 V88 M31,44 V78" stroke="#ff7f9f" stroke-width="10" stroke-linecap="round"/>`,
+    bench: () => `<path d="M-46,0 V-44 M46,0 V-44" stroke="#a86d40" stroke-width="9" stroke-linecap="round"/><rect x="-58" y="-56" width="116" height="15" rx="6" fill="#d9975f" stroke="#a86d40" stroke-width="3"/><path d="M-46,-14 H46" stroke="#a86d40" stroke-width="6"/>
+      <g transform="translate(-18,-18)"><path d="M-16,0 V-20 H-2 Q0,-8 14,-6 V0 Z" fill="#6fd07c"/><path d="M-17,1 H15" stroke="#fff" stroke-width="5"/></g><g transform="translate(22,-18)"><path d="M-14,0 V-20 H0 Q2,-8 14,-6 V0 Z" fill="#b98cf0"/><path d="M-15,1 H15" stroke="#fff" stroke-width="5"/></g>`,
+  };
+
+  // narrow = an upright phone: only the strips beside the bubble and beside the friends are free.
+  function drawRoom() {
+    const k = PAL[room] ? room : 'bedroom', p = PAL[k], { y0, topY, narrow, port, short, right } = geo;
+    const put = (name, x, y, s) => `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${s.toFixed(3)})">${FURN[name]()}</g>`;
+    const u = narrow ? clamp(W / 351, 0.85, 1.15) : short ? 0.95 : 1.15;
+    const lx = narrow ? 42 * u : 70, rx = right - (narrow ? 44 * u : 66), hang = narrow ? topY + 58 * u : port ? topY + 60 : Math.max(topY - 10, y0 - 214);
+    const hangR = port && !narrow ? topY + 232 : hang; // on an upright iPad the bubble covers the wall higher up
+    let a = wallArt(k, p, y0) + floorArt(p, k === 'bedroom' || k === 'hall', y0);
+    const win = { x: lx, y: hang + 14, s: narrow ? 0.62 * u : port ? 1.05 : 0.8, on: k !== 'hall' };
+    if (port && !narrow) win.x = W * 0.2;
+    if (k === 'bath') {
+      a += put('mirror', rx, hangR + 4, 0.8 * u) + put('sink', rx + (narrow ? 14 : 0), y0 + 8, 0.95 * u) + put('towel', narrow ? 24 : lx, narrow ? y0 - 118 * u : y0 - 104, narrow ? 0.78 * u : 0.9);
+      if (!narrow) a += put('duckShelf', port ? W * 0.2 : lx + 118, port ? topY + 236 : hang - 6, 1.1);
+    } else if (k === 'bedroom') {
+      a += put('bunting', 0, narrow ? 78 : 4, 1) + put('shelf', rx, hangR + 24, 0.85 * u) + put('lamp', narrow ? 12 : lx - 14, y0 + 12, 0.92 * u) + put('toybox', rx + (narrow ? 22 : 0), y0 + 12, 0.9 * u);
+      if (narrow || !port) a += put('picture', narrow ? rx + 4 : rx, narrow ? hang + 92 * u : y0 - 114, 0.72 * u);
+    } else if (k === 'kitchen') {
+      a += put('counter', 0, y0, 1) + put('jars', rx, hangR + 14, 0.85 * u) + (narrow || port ? put('toaster', narrow ? 30 : lx, y0 - 98, 0.95 * u) : '') + put('fruit', rx + (narrow ? 8 : 0), y0 - 98, 0.95 * u);
+    } else {
+      a += put('door', narrow ? 28 : lx + 6, y0 + 2, narrow ? 1.12 * u : port ? 1.5 : 0.98) + put('coats', rx - (narrow ? 2 : 0), hangR - 30, 0.88 * u) + put('bench', rx + (narrow ? 26 : 0), y0 + 12, 0.95 * u);
+    }
+    // daylight from the window falls across the wall and floor
+    if (!BED && win.on) a += `<path d="M${win.x - 30},${win.y + 40} L${win.x + 40},${win.y - 20} L${win.x + W * 0.62},${H} H${win.x + W * 0.16} Z" fill="#fff" opacity=".16"/>`;
+    $('roomArt').innerHTML = a;
+    const w = $('window'); w.style.display = win.on ? '' : 'none'; w.setAttribute('transform', `translate(${win.x},${win.y}) scale(${win.s})`);
+    all('#rugG .ring').forEach((r, i) => r.setAttribute('fill', p.rug[i])); $('rugFringe').setAttribute('stroke', p.rug[0]);
+  }
+  function setRoom(k) { k = k || 'bedroom'; if (k !== room) { room = k; drawRoom(); } }
+  $('wallGrads').outerHTML = Object.keys(PAL).map(k => `<linearGradient id="wall-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL[k].wall[0]}"/><stop offset="1" stop-color="${PAL[k].wall[1]}"/></linearGradient>`).join('');
   function layout() {
     const iw = innerWidth, ih = innerHeight, port = iw < ih, short = !port && ih < 560;
     H = port ? 760 : 560; W = H * iw / ih;
@@ -679,34 +808,29 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     const floorY = trackY - (short ? 60 : 74);
     const topY = short ? 84 * px : 172 * px;
     const room = floorY - topY;
-    set($('wall'), { width: W, height: floorY - 26, fill: BED ? 'url(#wallNight)' : 'url(#wallDay)' });
-    set($('floor'), { y: floorY - 34, width: W, height: H - floorY + 40, fill: BED ? '#4b3a86' : '#e59a62' });
-    const dots = $('wallDots'); dots.textContent = '';
-    for (let y = 40, r = 0; y < floorY - 40; y += 62, r++) for (let x = (r % 2) * 38; x < W + 20; x += 76)
-      el('circle', { cx: x, cy: y, r: 7, fill: '#fff', opacity: BED ? 0.09 : 0.28 }, dots);
+    geo = { y0: floorY - 34, topY, narrow: W < 520, port, short, right: short ? W - 150 * px : W };
     // Phone upright: bubble above the friends. Wide screens: friends on the left, bubble on the right.
     let s, bx, by, bs, cx;
     if (W < 520) {
       bs = clamp(room * 0.44 / 224, 0.55, 1.25); bx = mid; by = topY + 112 * bs + 4;
       s = clamp((room - 224 * bs - 6) / 200, 0.7, 1.3); s = Math.min(s, W / 300); cx = mid;
-      $('window').style.display = 'none';
     } else {
       s = clamp((room - 6) / 205, 0.8, port ? 1.9 : 1.5); bs = clamp(room / 240, 0.8, 1.7);
       const span = 270 * s + 40 + 224 * bs, avail = mid * 2 - 40;
       const k = Math.min(1, avail / span); s *= k; bs *= k;
       const left = mid - (270 * s + 40 + 224 * bs) / 2;
       cx = left + 135 * s; bx = left + 270 * s + 40 + 112 * bs; by = floorY - 112 * bs - 6;
-      $('window').style.display = port ? '' : 'none';
       if (port) { // iPad upright has spare height: put the bubble high and the friends below it, with a window
         bs = clamp(room * 0.42 / 224, 0.8, 1.6); s = clamp(room * 0.5 / 200, 0.8, 1.7);
         cx = mid; bx = mid + W * 0.14; by = topY + 112 * bs + 4;
-        set($('window'), { transform: `translate(${W * 0.2},${topY + 90}) scale(1.05)` });
       }
     }
     set($('bubblePos'), { transform: `translate(${bx},${by}) scale(${bs})` });
     set($('buddyPos'), { transform: `translate(${cx - 62 * s},${floorY}) scale(${s})` });
     set($('oopPos'), { transform: `translate(${cx + 66 * s},${floorY + 6}) scale(${s})` });
-    set($('rug'), { cx, cy: floorY + 4, rx: 160 * s }); set($('rug2'), { cx, cy: floorY + 4, rx: 118 * s });
+    all('#rugG .ring').forEach((r, i) => set(r, { cx, cy: floorY + 6, rx: [162, 146, 104][i] * s, ry: [31, 26, 17][i] }));
+    set($('rugFringe'), { d: `M${cx - 162 * s},${floorY + 6} A${162 * s},33 0 0 0 ${cx + 162 * s},${floorY + 6}` });
+    drawRoom();
     // the time road
     const right = short ? W - 150 * px : W;
     const x0 = Math.max(16, right / 2 - 380), x1 = right - x0;
@@ -727,7 +851,11 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     set(document.querySelector('.busPos'), { transform: `translate(${right / 2 + 4},${ey}) scale(${es})` });
     set(document.querySelector('.bedPos'), { transform: `translate(${right / 2},${ey - 50 * es}) scale(${es * 0.96})` });
     const hills = document.querySelector('.hills'); hills.innerHTML =
-      `<path d="M-10,${ey - 20} V${ey - 150} Q${W * .25},${ey - 260} ${W * .5},${ey - 150} T${W + 10},${ey - 170} V${ey - 20} Z" fill="#8be36b"/><path d="M-10,${ey - 20} V${ey - 70} Q${W * .3},${ey - 130} ${W * .6},${ey - 80} T${W + 10},${ey - 100} V${ey - 20} Z" fill="#5fc95f"/>`;
+      `<path d="M-10,${ey - 20} V${ey - 150} Q${W * .25},${ey - 260} ${W * .5},${ey - 150} T${W + 10},${ey - 170} V${ey - 20} Z" fill="#8be36b"/><path d="M-10,${ey - 20} V${ey - 70} Q${W * .3},${ey - 130} ${W * .6},${ey - 80} T${W + 10},${ey - 100} V${ey - 20} Z" fill="#5fc95f"/>
+      <g fill="#fff" opacity=".9"><g transform="translate(${W * .24},${topY + 70}) scale(.9)"><ellipse rx="58" ry="19"/><ellipse cx="-16" cy="-13" rx="28" ry="21"/><ellipse cx="16" cy="-18" rx="24" ry="24"/></g><g transform="translate(${W * .62},${topY + 128}) scale(.62)"><ellipse rx="58" ry="19"/><ellipse cx="-12" cy="-14" rx="28" ry="23"/></g></g>
+      <g transform="translate(${W * (port ? .27 : .15)},${ey - (port ? 206 : 128)}) scale(${port ? .8 : .95})" stroke-linejoin="round"><rect x="-74" y="-62" width="148" height="78" fill="#ffe7b8" stroke="#d99a55" stroke-width="4"/><path d="M-84,-60 L-66,-86 H66 L84,-60 Z" fill="#ff7a5c" stroke="#cf5236" stroke-width="4"/><path d="M-28,-60 L0,-116 L28,-60 V16 H-28 Z" fill="#fff3d6" stroke="#d99a55" stroke-width="4"/>
+        <circle cy="-62" r="13" fill="#fff" stroke="#cf5236" stroke-width="4"/><path d="M0,-69 V-62 H6" stroke="#5a3a4a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-13,16 V-20 Q0,-36 13,-20 V16 Z" fill="#4fa3f0"/><g fill="#8fd6ff" stroke="#fff" stroke-width="4"><rect x="-62" y="-40" width="24" height="26" rx="4"/><rect x="38" y="-40" width="24" height="26" rx="4"/></g><path d="M0,-116 V-146" stroke="#a86d40" stroke-width="5"/><path d="M2,-146 L30,-137 L2,-126 Z" fill="#4cd964"/></g>
+      ${[[.04, 34, 1], [.5, 70, .8], [.94, 62, 1.15]].map(([x, d, k]) => `<g transform="translate(${W * x},${ey - d}) scale(${k})"><path d="M0,14 V-24" stroke="#a0683a" stroke-width="11" stroke-linecap="round"/><circle cx="-16" cy="-40" r="22" fill="#36a552"/><circle cx="17" cy="-42" r="23" fill="#36a552"/><circle cy="-60" r="27" fill="#43b85e"/><circle cx="-9" cy="-68" r="11" fill="#74d67c"/></g>`).join('')}`;
     const ns = document.querySelector('.nstars'); ns.textContent = '';
     for (let i = 0; i < 34; i++) { const g = el('g', { transform: `translate(${(i * 97.3) % W},${20 + (i * 61.7) % (ey - 190)}) scale(${0.25 + (i % 4) * 0.13})` }, ns); el('use', { href: '#starP', class: 'tw', style: `animation-delay:${-i * 0.37}s` }, g); }
     drawTrack();
@@ -767,6 +895,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     did.forEach(k => { if (k === 'clothes') o = 'day'; if (k === 'bath') o = 'robe'; if (k === 'pjs') o = 'pj'; });
     if (doing === 'bath') o = 'bath';
     b.dataset.o = o;
+    if (doing || !n) setRoom(ROOM_OF[doing || (list[0] || {}).key]); // stay in the room while a finished step is cheered
     b.setAttribute('class', doing ? 'do-' + doing : '');
     b.classList.toggle('shod', did.includes('shoes'));
     all('.w', b).forEach(n2 => n2.classList.toggle('show', did.some(k => n2.classList.contains('w-' + k))));

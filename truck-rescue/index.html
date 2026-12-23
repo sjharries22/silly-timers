@@ -147,18 +147,24 @@
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc8ff"/><stop offset="1" stop-color="#d4f2ff"/></linearGradient>
     <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8be36b"/><stop offset="1" stop-color="#4cbf5a"/></linearGradient>
     <linearGradient id="truckG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7070"/><stop offset="1" stop-color="#e03535"/></linearGradient>
+    <linearGradient id="hillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93dc98"/><stop offset="1" stop-color="#c4f0b4"/></linearGradient>
+    <linearGradient id="towerG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9bdf0"/><stop offset="1" stop-color="#d5e3ff"/></linearGradient>
+    <linearGradient id="roadG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b515f"/><stop offset=".2" stop-color="#666d7e"/><stop offset="1" stop-color="#585f6f"/></linearGradient>
+    <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9faff"/><stop offset="1" stop-color="#8fd3f7"/></linearGradient>
+    <linearGradient id="chromeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f7fa"/><stop offset="1" stop-color="#9fb0ba"/></linearGradient>
+    <radialGradient id="tyreG"><stop offset=".55" stop-color="#4a4a55"/><stop offset="1" stop-color="#23232b"/></radialGradient>
     <path id="starP" d="M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z"/>
     <path id="boneP" d="M-10,-3 H10 A5,5 0 1 1 13,-8 A5,5 0 1 1 15,3 A5,5 0 1 1 10,3 H-10 A5,5 0 1 1 -15,3 A5,5 0 1 1 -13,-8 A5,5 0 1 1 -10,-3 Z"/>
   </defs>
   <rect id="skyRect" x="0" y="0" fill="url(#sky)"/>
-  <g class="drift"><g fill="#fff" opacity=".9"><ellipse cx="80" cy="120" rx="60" ry="22"/><ellipse cx="112" cy="104" rx="38" ry="24"/></g></g>
-  <g class="drift slow" style="animation-delay:-35s"><g fill="#fff" opacity=".8"><ellipse cx="60" cy="200" rx="50" ry="18"/><ellipse cx="86" cy="188" rx="30" ry="20"/></g></g>
+  <g class="drift"><g transform="translate(90,150) scale(1)"><ellipse cy="8" rx="74" ry="19" fill="#d3ecfb"/><ellipse rx="70" ry="20" fill="#fff"/><circle cx="-28" cy="-12" r="24" fill="#fff"/><circle cx="8" cy="-22" r="31" fill="#fff"/><circle cx="38" cy="-9" r="20" fill="#fff"/></g></g>
+  <g class="drift slow" style="animation-delay:-35s"><g transform="translate(70,225) scale(.72)"><ellipse cy="8" rx="74" ry="19" fill="#d3ecfb"/><ellipse rx="70" ry="20" fill="#fff"/><circle cx="-28" cy="-12" r="24" fill="#fff"/><circle cx="8" cy="-22" r="31" fill="#fff"/><circle cx="38" cy="-9" r="20" fill="#fff"/></g></g>
   <g id="farLayer"></g>
   <g id="midLayer"></g>
   <rect id="groundRect" x="0" fill="url(#grass)"/>
   <g id="lmHQ"></g><g id="lmPark"></g><g id="lmCat"></g><g id="lmMill"></g><g id="lmPond"></g>
   <rect id="walkBand" x="0" height="16" fill="#e8e1d0"/>
-  <rect id="roadBand" x="0" height="74" fill="#5d6470"/>
+  <rect id="roadBand" x="0" height="74" fill="url(#roadG)"/>
   <path id="roadEdge" stroke="#fff" stroke-width="4" fill="none"/>
   <g id="groundDeco"></g>
   <g id="boneLayer"></g>
@@ -184,10 +190,12 @@
     <rect x="-134" y="-118" width="192" height="90" rx="14" fill="url(#truckG)" stroke="#a81f1f" stroke-width="5"/>
     <rect x="-134" y="-80" width="192" height="12" fill="#fff"/>
     <g transform="translate(-60,-98)"><circle r="16" fill="#ffd23f" stroke="#fff" stroke-width="3"/><use href="#boneP" transform="scale(.7)" fill="#fff"/></g>
-    <rect x="-118" y="-60" width="40" height="22" rx="5" fill="#a81f1f" opacity=".35"/><rect x="-66" y="-60" width="40" height="22" rx="5" fill="#a81f1f" opacity=".35"/><rect x="-14" y="-60" width="40" height="22" rx="5" fill="#a81f1f" opacity=".35"/>
+    <path d="M-120,-108 H44" stroke="#ffc0c0" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+    <g fill="url(#chromeG)" stroke="#a81f1f" stroke-width="3"><rect x="-120" y="-63" width="42" height="24" rx="5"/><rect x="-70" y="-63" width="42" height="24" rx="5"/><rect x="-20" y="-63" width="42" height="24" rx="5"/></g><path d="M-106,-51 h14 M-56,-51 h14 M-6,-51 h14" stroke="#6b7c86" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(20,-99)"><circle r="12" fill="#ffb52e" stroke="#a81f1f" stroke-width="3"/><circle r="6" fill="none" stroke="#c97a00" stroke-width="3"/></g>
     <!-- cab -->
     <path d="M52,-28 V-124 Q52,-136 64,-136 H100 Q110,-136 116,-126 L134,-82 Q138,-74 138,-64 V-28 Z" fill="url(#truckG)" stroke="#a81f1f" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M64,-124 H98 L116,-82 H64 Z" fill="#bfe9ff" stroke="#a81f1f" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M64,-124 H98 L116,-82 H64 Z" fill="url(#glassG)" stroke="#a81f1f" stroke-width="4" stroke-linejoin="round"/>
     <!-- the pup in the window -->
     <g id="pup">
       <ellipse cx="66" cy="-104" rx="7" ry="14" fill="#8a5a2b" transform="rotate(16 66 -104)"/><ellipse cx="102" cy="-104" rx="7" ry="14" fill="#8a5a2b" transform="rotate(-16 102 -104)"/>
@@ -202,15 +210,15 @@
       <g id="tongue"><path d="M88,-89 Q90,-80 93,-89 Z" fill="#ff6f91"/></g>
       <circle cx="100" cy="-86" r="5" fill="#f2c27a" stroke="#b9843c" stroke-width="2"/>
     </g>
-    <path d="M100,-84 L110,-80" stroke="#555" stroke-width="4" stroke-linecap="round"/>
+    <path d="M64,-128 H98" stroke="#ffc0c0" stroke-width="5" stroke-linecap="round" opacity=".85"/><path d="M103,-116 L114,-90" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/><rect x="66" y="-68" width="13" height="6" rx="3" fill="#ffe9e9" stroke="#a81f1f" stroke-width="2"/><path d="M100,-84 L110,-80" stroke="#555" stroke-width="4" stroke-linecap="round"/>
     <!-- siren lights -->
     <rect x="68" y="-146" width="36" height="11" rx="5" fill="#555"/>
     <circle id="sirenA" cx="78" cy="-146" r="7" fill="#4fc3f7"/><circle id="sirenB" cx="94" cy="-146" r="7" fill="#ff4d6d"/>
-    <rect x="-140" y="-38" width="282" height="13" rx="6" fill="#b0bec5" stroke="#78909c" stroke-width="3"/>
-    <circle cx="134" cy="-58" r="7" fill="#fff59d" stroke="#c9a400" stroke-width="2"/>
+    <rect x="-140" y="-38" width="282" height="13" rx="6" fill="url(#chromeG)" stroke="#78909c" stroke-width="3"/>
+    <circle cx="133" cy="-58" r="10" fill="#fff59d" stroke="#c9a400" stroke-width="3"/><circle cx="130" cy="-61" r="3.500" fill="#fff"/>
     <g id="beam" opacity="0"><path d="M140,-58 L230,-82 L230,-30 Z" fill="#fff59d" opacity=".5"/></g>
-    <g transform="translate(-82,-14)"><circle r="28" fill="#333" stroke="#111" stroke-width="3"/><g id="wheelA"><circle r="13" fill="#cfd8dc"/><path d="M0,-13 V13 M-13,0 H13" stroke="#78909c" stroke-width="4"/></g></g>
-    <g transform="translate(86,-14)"><circle r="28" fill="#333" stroke="#111" stroke-width="3"/><g id="wheelB"><circle r="13" fill="#cfd8dc"/><path d="M0,-13 V13 M-13,0 H13" stroke="#78909c" stroke-width="4"/></g></g>
+    <g transform="translate(-82,-14)"><circle r="28" fill="url(#tyreG)" stroke="#17171d" stroke-width="3"/><g id="wheelA"><circle r="16" fill="#e6edf1" stroke="#90a4ae" stroke-width="3"/><use href="#starP" transform="scale(.95)" fill="#ffc928"/></g></g>
+    <g transform="translate(86,-14)"><circle r="28" fill="url(#tyreG)" stroke="#17171d" stroke-width="3"/><g id="wheelB"><circle r="16" fill="#e6edf1" stroke="#90a4ae" stroke-width="3"/><use href="#starP" transform="scale(.95)" fill="#ffc928"/></g></g>
   </g>
     <g id="zzz" style="display:none" font-family="-apple-system, system-ui, sans-serif" font-weight="900" fill="#fff" stroke="#4a3a8a" stroke-width="4" paint-order="stroke">
       <text x="0" y="0" font-size="30">Z</text><text x="22" y="-22" font-size="24">z</text><text x="40" y="-42" font-size="18">z</text></g>
@@ -505,17 +513,19 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
       tiles.push({ inner, tileW, p });
     }
     function house(x, base, s, wall, roof, door) {
-      return `<g transform="translate(${x},${base}) scale(${s})">
-        <rect x="-50" y="-80" width="100" height="80" fill="${wall}" stroke="#5a4a6e" stroke-width="3"/>
-        <path d="M-62,-78 L0,-130 L62,-78 Z" fill="${roof}" stroke="#5a4a6e" stroke-width="3" stroke-linejoin="round"/>
-        <rect x="-36" y="-62" width="24" height="22" rx="3" fill="#bfe9ff" stroke="#5a4a6e" stroke-width="3"/><rect x="12" y="-62" width="24" height="22" rx="3" fill="#bfe9ff" stroke="#5a4a6e" stroke-width="3"/>
-        <rect x="-11" y="-36" width="22" height="36" rx="4" fill="${door}" stroke="#5a4a6e" stroke-width="3"/><circle cx="5" cy="-18" r="2" fill="#5a4a6e"/>
-        <path d="M-12,-104 V-122 H0" fill="none"/></g>`;
+      return `<g transform="translate(${x},${base}) scale(${s})" stroke-linejoin="round">
+        <rect x="24" y="-134" width="17" height="38" fill="#e8977a" stroke="#5a4a6e" stroke-width="3"/><rect x="20" y="-138" width="25" height="9" rx="3" fill="#fff" stroke="#5a4a6e" stroke-width="3"/>
+        <rect x="-52" y="-84" width="104" height="84" fill="${wall}" stroke="#5a4a6e" stroke-width="3"/><rect x="-50" y="-82" width="100" height="13" fill="#5a4a6e" opacity=".16"/>
+        <path d="M-64,-78 L0,-134 L64,-78 Z" fill="${roof}" stroke="#5a4a6e" stroke-width="3"/><path d="M-40,-88 H40 M-24,-102 H24" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".4"/>
+        <g stroke="#5a4a6e" stroke-width="3"><rect x="-43" y="-62" width="28" height="25" rx="3" fill="#c9f0ff"/><rect x="15" y="-62" width="28" height="25" rx="3" fill="#c9f0ff"/></g><path d="M-29,-61 V-38 M29,-61 V-38" stroke="#fff" stroke-width="4"/>
+        <g stroke="#5a4a6e" stroke-width="2.500"><rect x="-46" y="-36" width="34" height="8" rx="3" fill="#c98a5a"/><rect x="12" y="-36" width="34" height="8" rx="3" fill="#c98a5a"/></g><g fill="#ff6f9f"><circle cx="-38" cy="-38" r="4"/><circle cx="-20" cy="-38" r="4"/><circle cx="20" cy="-38" r="4"/><circle cx="38" cy="-38" r="4"/></g><g fill="#ffd23f"><circle cx="-29" cy="-39" r="4"/><circle cx="29" cy="-39" r="4"/></g>
+        <path d="M-11,0 V-30 Q0,-42 11,-30 V0 Z" fill="${door}" stroke="#5a4a6e" stroke-width="3"/><circle cx="6" cy="-16" r="2.200" fill="#fff"/></g>`;
     }
     function tree(x, base, s, c) {
-      return `<g transform="translate(${x},${base}) scale(${s})"><rect x="-7" y="-50" width="14" height="50" rx="5" fill="#a0723f" stroke="#6b4a24" stroke-width="3"/>
-        <g fill="${c}" stroke="#2a8a3e" stroke-width="3"><circle cx="0" cy="-80" r="34"/><circle cx="-24" cy="-58" r="22"/><circle cx="24" cy="-58" r="22"/></g>
-        <circle cx="-10" cy="-88" r="5" fill="#ff4d6d"/><circle cx="12" cy="-70" r="5" fill="#ff4d6d"/></g>`;
+      return `<g transform="translate(${x},${base}) scale(${s})"><path d="M-8,0 L-5,-54 H5 L8,0 Z" fill="#a0723f" stroke="#6b4a24" stroke-width="3"/>
+        <g fill="${c}" stroke="#2a8a3e" stroke-width="3"><circle cx="-24" cy="-58" r="22"/><circle cx="24" cy="-58" r="22"/><circle cx="0" cy="-80" r="34"/></g><circle cx="0" cy="-58" r="22" fill="${c}"/>
+        <g fill="#fff" opacity=".25"><circle cx="-11" cy="-92" r="15"/><circle cx="-30" cy="-64" r="8"/></g>
+        <g fill="#ff4d6d" stroke="#c22a48" stroke-width="1.500"><circle cx="-14" cy="-78" r="5"/><circle cx="14" cy="-88" r="5"/><circle cx="20" cy="-56" r="5"/></g></g>`;
     }
     const LANDMARKS = [
       { d: 0, dx: -240, id: 'lmHQ' },
@@ -539,22 +549,35 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
       L('roadEdge').setAttribute('d', `M0,${G + 24} H${w} M0,${G + 94} H${w}`);
       tiles.length = 0;
       tileLayer('farLayer', 900, 0.12, t => {
-        t.insertAdjacentHTML('beforeend', `<path d="M0,${G} L0,${G - 70} Q150,${G - 150} 300,${G - 80} Q450,${G - 20} 600,${G - 110} Q760,${G - 170} 900,${G - 70} L900,${G} Z" fill="#9fdc9a"/>
-          <g fill="#b9c8ef">${[[60, 90], [120, 140], [175, 110], [600, 120], [660, 170], [720, 100]].map(([x, hh]) => `<rect x="${x}" y="${G - hh}" width="50" height="${hh}" rx="4"/>`).join('')}</g>
-          <g fill="#dbe6ff">${[[72, 80], [72, 60], [132, 130], [132, 110], [612, 110], [672, 150], [672, 130]].map(([x, hh]) => `<rect x="${x}" y="${G - hh}" width="10" height="10"/><rect x="${x + 16}" y="${G - hh}" width="10" height="10"/>`).join('')}</g>`);
+        t.insertAdjacentHTML('beforeend', `<g fill="url(#towerG)">${[[40, 120, 50], [96, 176, 46], [148, 134, 58], [330, 108, 50], [560, 150, 48], [614, 206, 54], [674, 162, 46], [726, 118, 60]].map(([x, hh, ww]) => `<rect x="${x}" y="${G - hh}" width="${ww}" height="${hh}" rx="6"/>`).join('')}<path d="M100,${G - 172} L119,${G - 206} L138,${G - 172} Z M620,${G - 200} L641,${G - 238} L662,${G - 200} Z"/></g>
+          <g fill="#fff" opacity=".75">${[[50, 108], [106, 162], [106, 140], [160, 120], [570, 138], [626, 190], [626, 168], [684, 148], [738, 104]].map(([x, hh]) => `<rect x="${x}" y="${G - hh}" width="10" height="12" rx="2"/><rect x="${x + 18}" y="${G - hh}" width="10" height="12" rx="2"/>`).join('')}</g>
+          <path d="M0,${G} V${G - 66} Q150,${G - 128} 300,${G - 72} T600,${G - 82} T900,${G - 66} V${G} Z" fill="url(#hillG)"/>
+          <g fill="#74cd86">${[30, 86, 210, 290, 340, 450, 540, 700, 760, 850].map((x, i) => `<circle cx="${x}" cy="${G - 70 - (i * 11) % 24}" r="${13 + (i * 5) % 9}"/>`).join('')}</g>`);
       });
       tileLayer('midLayer', 1100, 0.45, t => {
+        // hedges and a picket fence behind the houses
+        t.insertAdjacentHTML('beforeend', `<g fill="#5cc26c">${Array.from({ length: 16 }, (_, i) => `<ellipse cx="${i * 73}" cy="${G}" rx="50" ry="${24 + (i * 13) % 16}"/>`).join('')}</g>
+          <g fill="#fff" stroke="#d5cbe0" stroke-width="2">${Array.from({ length: 50 }, (_, i) => `<path d="M${i * 22 + 3},${G + 4} V${G - 20} l6,-7 l6,7 V${G + 4} Z"/>`).join('')}</g><path d="M0,${G - 13} H1100" stroke="#fff" stroke-width="5"/>`);
         t.insertAdjacentHTML('beforeend', house(120, G + 2, 1, '#ffe08a', '#ff6b6b', '#4fc3f7') + tree(260, G + 2, 1, '#55c96b') +
           house(420, G + 2, .9, '#c6e8ff', '#7e57c2', '#ff9f1c') + tree(560, G + 2, .8, '#4bbf62') + house(720, G + 2, 1.05, '#ffc6dc', '#36a9e1', '#4cd964') + tree(900, G + 2, 1.1, '#5ed070') + tree(990, G + 2, .8, '#4bbf62'));
       });
       tileLayer('groundDeco', 400, 1, t => {
-        t.insertAdjacentHTML('beforeend', `<g fill="#fff"><rect x="20" y="${G + 55}" width="60" height="8" rx="4"/><rect x="220" y="${G + 55}" width="60" height="8" rx="4"/></g>
-          <path d="M0,${G + 6} H400" stroke="#cfc6b0" stroke-width="2"/><path d="M100,${G + 6} V${G + 22} M300,${G + 6} V${G + 22}" stroke="#cfc6b0" stroke-width="2"/>
-          <g><circle cx="150" cy="${G + 130}" r="6" fill="#ff5fa2"/><circle cx="150" cy="${G + 130}" r="2.5" fill="#ffd23f"/><circle cx="340" cy="${G + 150}" r="6" fill="#fff"/><circle cx="340" cy="${G + 150}" r="2.5" fill="#ffd23f"/></g>`);
+        const tuft = (x, y, c, k) => `<path transform="translate(${x},${y}) scale(${k})" d="M-15,3 C-14,-7 -17,-13 -21,-18 C-12,-16 -8,-9 -6,-3 C-6,-13 -4,-20 1,-26 C4,-19 4,-11 4,-4 C7,-11 12,-16 19,-17 C15,-10 14,-4 14,3 Z" fill="${c}"/>`;
+        const flower = (x, y, c, k) => `<g transform="translate(${x},${y}) scale(${k})"><path d="M0,3 V18" stroke="#2f8f43" stroke-width="3" stroke-linecap="round"/>${[0, 72, 144, 216, 288].map(a => `<circle cx="${(6 * Math.cos(a / 57.3)).toFixed(1)}" cy="${(6 * Math.sin(a / 57.3)).toFixed(1)}" r="5" fill="${c}"/>`).join('')}<circle r="4" fill="#ffd23f"/></g>`;
+        let a = `<g fill="#fff"><rect x="20" y="${G + 55}" width="60" height="8" rx="4"/><rect x="220" y="${G + 55}" width="60" height="8" rx="4"/></g>
+          <path d="M0,${G + 6} H400" stroke="#cfc6b0" stroke-width="2"/><path d="M100,${G + 6} V${G + 22} M200,${G + 6} V${G + 22} M300,${G + 6} V${G + 22} M400,${G + 6} V${G + 22}" stroke="#cfc6b0" stroke-width="2"/>
+          <rect x="0" y="${G + 95}" width="400" height="9" fill="#e8e1d0"/><rect x="0" y="${G + 103}" width="400" height="4" fill="#b8ae97"/>
+          <g transform="translate(360,${G + 18})"><path d="M0,0 V-118 Q0,-134 18,-134" stroke="#5a6b8c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M8,-136 H34 L29,-122 H13 Z" fill="#5a6b8c"/><ellipse cx="21" cy="-120" rx="9" ry="6" fill="#fff3a0"/><rect x="-8" y="-6" width="16" height="8" rx="3" fill="#5a6b8c"/></g>`;
+        for (let i = 0; i < 10; i++) a += tuft(i * 40 + 10, G + 116 + (i % 3) * 3, i % 2 ? '#6fd566' : '#4fbd58', 0.7 + (i % 3) * 0.14);
+        for (let y = G + 152, r = 0; y < h + 10; y += 42, r++) for (let i = 0; i < 3; i++) {
+          const x = (i * 133 + r * 71 + (i * r * 37) % 50) % 385 + 8, k = 1 + r * 0.14, q = (i * 3 + r * 5) % 4;
+          a += q === 0 ? flower(x, y, ['#ff7fb5', '#fff', '#b98cf0', '#ff9f5c'][(i + r) % 4], k) : tuft(x, y, q === 1 ? '#3fae50' : '#86e47a', k);
+        }
+        t.insertAdjacentHTML('beforeend', a);
       });
       tileLayer('frontLayer', 1200, 1.3, t => {
-        [[200, '#3fbf5a'], [820, '#4bbf62']].forEach(([x, c]) => t.insertAdjacentHTML('beforeend', `<g transform="translate(${x},${h + 8})" fill="${c}" stroke="#2a8a3e" stroke-width="3">
-          <circle cx="-40" cy="-30" r="34"/><circle cx="20" cy="-40" r="44"/><circle cx="70" cy="-24" r="30"/>
+        [[200, '#2f9f4c'], [820, '#38a957']].forEach(([x, c]) => t.insertAdjacentHTML('beforeend', `<g transform="translate(${x},${h + 8})" fill="${c}" stroke="#23803a" stroke-width="3">
+          <circle cx="-40" cy="-30" r="34"/><circle cx="70" cy="-24" r="30"/><circle cx="20" cy="-40" r="44"/><g fill="#fff" opacity=".16" stroke="none"><circle cx="8" cy="-58" r="20"/><circle cx="-50" cy="-42" r="12"/></g>
           <circle cx="-30" cy="-46" r="6" fill="#ffd23f" stroke="none"/><circle cx="34" cy="-60" r="6" fill="#ff5fa2" stroke="none"/><circle cx="64" cy="-34" r="6" fill="#fff" stroke="none"/></g>`));
       });
     }
