@@ -753,9 +753,9 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   // ---------- the adventure clock ----------
   // The grown-up starts and stops it. While stopped, the hero naps and a picture shows what to do.
   let state = 'ready', total = CFG.defaultSecs * 1000, progress = 0, lastNow = 0, speed = 0, stopped = false, cueDone = {};
-  // Count timers have no clock: each toy picked up moves the goal post (toys / howMany), and the hero drives there.
+  // Race timers: each toy picked up moves the goal post (toys / howMany), and Buddy's kart drives there. The truck runs on the counter's clock.
   let counter = null, howMany = 1, toys = 0;
-  function view() { return { d: clamp(progress / total, 0, 1), speed, state, stopped, now: performance.now(), secs: CFG.count ? howMany * 32 : total * SPEED / 1000 }; }
+  function view() { return { rival: counter ? counter.rival() : 0, d: clamp(progress / total, 0, 1), speed, state, stopped: counter ? counter.napping() : stopped, now: performance.now(), secs: CFG.count ? howMany * 32 : total * SPEED / 1000 }; }
   function setState(s) {
     state = s;
     app.classList.remove('ready', 'running', 'paused', 'done');
@@ -800,13 +800,13 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
   function finish() {
     progress = total; speed = 0;
-    if (counter) counter.finished();
+    const won = !counter || counter.finished();
     marks.forEach(m => { if (!m.got) { m.got = true; m.off.style.display = 'none'; m.on.style.display = ''; SCENE.collect && SCENE.collect(m.at); } });
     setState('done');
     music(false); hush();
     play(SND.fanfare);
     SCENE.finish();
-    setTimeout(() => { if (state === 'done') say('done'); }, 1600);
+    setTimeout(() => { if (state === 'done') say(counter && won ? 'win' : 'done'); }, 1600);
     confetti.start();
     unlockScreen();
     drawTrail(1);
@@ -820,60 +820,102 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   $('nudge').addEventListener('click', () => { if (state === 'paused') resume(); });
   $('backBtn').addEventListener('click', reset);
 
-  // ---------- counting toys ----------
-  // The grown-up says how many toys there are, then taps the big check for each one picked up.
+  // ---------- the race ----------
+  // The grown-up sets how many toys there are and how many minutes the character takes to reach the finish line.
+  // Buddy moves one step for each toy picked up; the character moves with the time.
+  // on.rival: drawing of the character for the race track, facing right, about 50 units tall around (0,0).
   // on.preview(n): number changed on the start screen. on.start(n, done): go (done > 0 when picking up where they left off).
-  // on.change(done, n): one more or one less. on.reset(): back to the start screen.
-  const MAXTOYS = 50;
+  // on.change(done, n): one more or one less. on.late(): the character got there first. on.reset(): back to the start screen.
+  const MAXTOYS = 50, MAXMINS = 60;
   function makeCounter(key, on) {
-    const input = $('countIn'), restart = $('restartBtn');
+    const restart = $('restartBtn'), body = document.body;
     const STALE = 4 * 3600000; // a half-done cleanup is kept this long if the page gets closed
-    let n = 10, done = 0, going = false, lastTap = -1e9, sureTimer = 0;
+    const FAST = Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1); // ?speed=20 for quick testing
+    let n = 10, mins = 5, done = 0, spent = 0; // spent = how long the character has been running (ms)
+    let going = false, nap = false, late = false, lastTap = -1e9, sureTimer = 0, lastTick = 0, lastSave = 0, kidX = 0, clockShown = '';
     let saved = null; // read now, before anything on the page saves over it
     try { saved = JSON.parse(localStorage.getItem(key)); } catch (e) {}
-    const save = () => { try { localStorage.setItem(key, JSON.stringify({ n, done, going, at: Date.now() })); } catch (e) {} };
+    const save = () => { lastSave = performance.now(); try { localStorage.setItem(key, JSON.stringify({ n, mins, done, spent, late, going, at: Date.now() })); } catch (e) {} };
     const show = () => { $('left').textContent = n - done; $('undoBtn').disabled = !done || done >= n; };
     const calm = () => { clearTimeout(sureTimer); restart.classList.remove('sure'); restart.setAttribute('aria-label', 'Start over'); };
-    function setN(v) { n = Math.max(1, Math.min(MAXTOYS, v || 1)); input.value = n; on.preview(n); }
+    const frac = () => Math.min(1, spent / (mins * 60000));
+    $('rivalArt').innerHTML = on.rival;
 
-    // plus and minus: tap for one, hold to count quickly
-    [['minusBtn', -1], ['plusBtn', 1]].forEach(([id, d]) => {
-      const b = $(id); let wait = 0, rep = 0, held = false;
-      const stop = () => { clearTimeout(wait); clearInterval(rep); };
-      b.addEventListener('pointerdown', () => { stop(); held = false; wait = setTimeout(() => { held = true; rep = setInterval(() => setN(n + d), 110); }, 450); });
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));
-      b.addEventListener('contextmenu', e => e.preventDefault());
-      b.addEventListener('click', () => { if (!held) setN(n + d); held = false; });
-    });
-    // or tap the number and type it
-    input.addEventListener('focus', () => setTimeout(() => input.select(), 0));
-    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); const v = parseInt(input.value, 10); if (v) { n = Math.min(MAXTOYS, v); on.preview(n); } });
-    input.addEventListener('blur', () => { setN(n); scrollTo(0, 0); });
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+    // a number with minus and plus: tap for one, hold to count quickly, or tap the number and type it
+    function field(inId, lessId, moreId, max, get, set) {
+      const input = $(inId), put = v => { set(Math.max(1, Math.min(max, v || 1))); input.value = get(); };
+      [[lessId, -1], [moreId, 1]].forEach(([id, d]) => {
+        const b = $(id); let wait = 0, rep = 0, held = false;
+        const stop = () => { clearTimeout(wait); clearInterval(rep); };
+        b.addEventListener('pointerdown', () => { stop(); held = false; wait = setTimeout(() => { held = true; rep = setInterval(() => put(get() + d), 110); }, 450); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));
+        b.addEventListener('contextmenu', e => e.preventDefault());
+        b.addEventListener('click', () => { if (!held) put(get() + d); held = false; });
+      });
+      input.addEventListener('focus', () => setTimeout(() => input.select(), 0));
+      input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); const v = parseInt(input.value, 10); if (v) set(Math.min(max, v)); });
+      input.addEventListener('blur', () => { put(get()); scrollTo(0, 0); });
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+      return put;
+    }
+    const setN = field('countIn', 'minusBtn', 'plusBtn', MAXTOYS, () => n, v => { n = v; on.preview(n); });
+    const setMins = field('minsIn', 'lessTime', 'moreTime', MAXMINS, () => mins, v => { mins = v; });
 
-    function go(from) { going = true; done = from; calm(); show(); save(); on.start(n, done); }
-    $('goBtn').addEventListener('click', () => { input.blur(); go(0); });
+    function setNap(v) { nap = v; body.classList.toggle('napping', v); $('napBtn').setAttribute('aria-label', v ? 'Let the character run' : 'Pause the character'); calm(); }
+    function setLate(v) { late = v; body.classList.toggle('late', v); if (v) setNap(false); }
+    function go(from, ran, wasLate) {
+      going = true; done = from; spent = ran; kidX = done / n; lastTick = performance.now();
+      setLate(wasLate); setNap(!wasLate && ran > 0); show(); save();
+      on.start(n, done);
+    }
+    $('goBtn').addEventListener('click', () => { document.activeElement.blur(); go(0, 0, false); });
     $('checkBtn').addEventListener('click', () => {
       const now = performance.now();
       if (!going || done >= n || now - lastTap < 350) return; // ignores an accidental double tap
       lastTap = now; done++; calm(); show(); save(); on.change(done, n);
     });
     $('undoBtn').addEventListener('click', () => { if (!going || !done || done >= n) return; done--; calm(); show(); save(); on.change(done, n); });
+    // The grown-up can rest the character for as long as they like. Toys still count while it naps.
+    $('napBtn').addEventListener('click', () => { if (!going || late || done >= n) return; setNap(!nap); save(); });
     // starting over takes two taps, so one stray tap can't lose the count
     restart.addEventListener('click', () => {
       if (!restart.classList.contains('sure')) { restart.classList.add('sure'); restart.setAttribute('aria-label', 'Tap again to start over'); sureTimer = setTimeout(calm, 3000); return; }
       on.reset();
     });
+
+    function tick(now) {
+      const dt = Math.min(1000, now - lastTick); lastTick = now; // no time passes while the page is hidden
+      if (going && !nap && !late && done < n) {
+        spent += dt * FAST;
+        if (now - lastSave > 3000) save();
+        if (frac() >= 1) { setLate(true); save(); on.late(); }
+      }
+      const gap = done / n - kidX;
+      kidX = Math.abs(gap) < 0.002 ? done / n : kidX + gap * Math.min(1, dt / 260);
+      $('laneKid').classList.toggle('go', Math.abs(gap) >= 0.002);
+      const x = f => (32 + f * 318).toFixed(1);
+      $('laneKid').setAttribute('transform', `translate(${x(kidX)},74)`);
+      $('laneRival').setAttribute('transform', `translate(${x(frac())},29)`);
+      const left = Math.ceil((mins * 60000 - spent) / 1000), text = left < 0 ? '0:00' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (text !== clockShown) $('clockText').textContent = clockShown = text;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
     return {
-      finished() { going = false; save(); },
-      ready() { going = false; done = 0; calm(); save(); setN(n); },
+      rival: frac,
+      napping: () => nap,
+      // the last toy is away: true if Buddy beat the character
+      finished() { going = false; setNap(false); save(); return !late; },
+      ready() { going = false; done = 0; spent = 0; setLate(false); setNap(false); calm(); save(); setN(n); setMins(mins); },
+      // After the page was closed: same toys and time as before, with the character napping until someone taps play.
       restore() {
-        const s = saved;
-        const ok = s && s.n >= 1 && s.n <= MAXTOYS;
-        if (ok) n = Math.floor(s.n);
-        const resume = ok && s.going && s.done > 0 && s.done < n && Date.now() - s.at < STALE;
-        setN(n);
-        if (resume) go(Math.floor(s.done));
+        const s = saved, ok = s && s.n >= 1 && s.n <= MAXTOYS;
+        if (ok) { n = Math.floor(s.n); if (s.mins >= 1 && s.mins <= MAXMINS) mins = Math.floor(s.mins); }
+        const ran = ok && s.spent > 0 ? s.spent : 0;
+        const resume = ok && s.going && (s.done > 0 || ran > 5000) && s.done < n && Date.now() - s.at < STALE;
+        setN(n); setMins(mins);
+        if (resume) go(Math.floor(s.done), Math.max(1, ran), !!s.late);
       },
     };
   }
@@ -905,6 +947,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     total = 1;
     const setCount = n => { howMany = n; setMarks(n - 1); SCENE.setMarks(n - 1); };
     counter = makeCounter(CFG.prefsKey + '-count', {
+      rival: CFG.rival,
       preview(n) { if (state === 'ready') { setCount(n); SCENE.frame(view()); } },
       start(n, done) {
         ensureAudio(); setCount(n);
@@ -916,12 +959,13 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
       },
       change(done, n) {
         const more = done > toys; toys = done;
-        play(more ? SND[CFG.heroSound] : SND.stop);
+        play(more ? SND.go : SND.stop);
         if (!musicWanted) music(true);
         // a few spoken cheers along the way; the last one has its own at the party
         const key = !more || done === n ? null : n >= 3 && done === n - 1 ? 'near' : n >= 4 && done === Math.ceil(n / 2) ? 'half' : n >= 3 && done === 1 ? 'go' : null;
         if (key) setTimeout(() => { if (state === 'running') say(key); }, 500);
       },
+      late() { play(SND[CFG.heroSound]); setTimeout(() => { if (state === 'running') say('late'); }, 700); },
       reset() { reset(); },
     });
   }
