@@ -21,7 +21,7 @@
   #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #confetti { position: fixed; inset: 0; pointer-events: none; width: 100%; height: 100%; z-index: 6; }
   .ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-  .ui button, .ui a, .ui .pick { pointer-events: auto; }
+  .ui button, .ui a { pointer-events: auto; }
 
   .topbar { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start;
     padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) 0 calc(env(safe-area-inset-left) + 14px); }
@@ -72,24 +72,8 @@
   #backBtn { display: none; }
   .paused #backBtn { display: grid; }
 
-  /* ---- picture buttons to pick how long (clean-up) ---- */
-  .picker { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 16px); display: none; justify-content: center; }
-  .haspicker.ready .picker { display: flex; }
-  .haspicker.ready .controls { display: none; }
-  .picks { display: flex; gap: 14px; padding: 14px; border-radius: 36px; background: rgba(255,255,255,.55); box-shadow: 0 8px 0 rgba(0,0,0,.15); }
-  .pick { width: min(20vw, 112px); height: min(20vw, 112px); border-radius: 50%; border: 6px solid #fff; padding: 0; cursor: pointer;
-    background: var(--c); box-shadow: 0 7px 0 rgba(0,0,0,.2), inset 0 -7px 0 rgba(0,0,0,.12); }
-  .pick svg { width: 100%; height: 100%; display: block; }
-  .pick:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
-  .pick:nth-child(2) { animation-delay: .3s; } .pick:nth-child(3) { animation-delay: .6s; } .pick:nth-child(4) { animation-delay: .9s; }
-  .pick { animation: wob 2.4s ease-in-out infinite; }
-  @keyframes wob { 0%,70%,100% { rotate: 0deg; } 80% { rotate: -6deg; } 90% { rotate: 6deg; } }
-
   @media (orientation: landscape) and (max-height: 560px) {
     .controls { left: auto; right: calc(env(safe-area-inset-right) + 12px); top: 0; bottom: 0; flex-direction: column; gap: 12px; }
-    .picker { left: auto; right: calc(env(safe-area-inset-right) + 10px); top: 0; bottom: 0; align-items: center; }
-    .picks { flex-direction: column; padding: 10px; gap: 8px; }
-    .pick { width: min(19vh, 92px); height: min(19vh, 92px); }
     #trail { top: calc(env(safe-area-inset-top) + 86px); width: min(60vw, 520px); }
     .iconbtn { width: 64px; height: 64px; }
   }
@@ -271,7 +255,6 @@
           <g class="act"><g transform="translate(46,-6) rotate(-35)"><rect x="-6" y="-10" width="16" height="110" rx="8" fill="#4fc3f7" stroke="#1769aa" stroke-width="4"/><rect x="-14" y="-52" width="30" height="44" rx="6" fill="#fff" stroke="#1769aa" stroke-width="4"/><path d="M-6,-48 V-14 M2,-48 V-14 M10,-48 V-14" stroke="#9be7ff" stroke-width="4"/>
           <g fill="#fff" stroke="#bfe9ff" stroke-width="2"><circle cx="-22" cy="-40" r="7"/><circle cx="-28" cy="-22" r="5"/><circle cx="24" cy="-50" r="6"/></g></g></g></g>
   </svg></div>
-  <div class="picker"><div class="picks" id="picks"></div></div>
   <div class="controls">
     <button class="bigbtn smallbtn" id="backBtn" aria-label="Start over">
       <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M36 6v9h-9"/></svg>
@@ -301,7 +284,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
 </script>
 <script>
 (() => {
-  const CFG = {"prefsKey": "adventure-brush-prefs", "defaultSecs": 120, "marks": 7, "markIcon": "<path d=\"M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z\" fill=\"#ffd23f\" stroke=\"#c98a12\" stroke-width=\"2\" stroke-linejoin=\"round\" transform=\"scale(1.25)\"/>", "cues": [{"at": 0.5, "key": "half"}, {"at": 0.86, "key": "near"}], "heroSound": "roar", "picker": null, "extraSounds": [{ name: 'roar', make: ({ makeBuf, addTone, addNoise }) => { const b = makeBuf(0.9); addTone(b, 140, 0, 0.8, 'square', 0.25, 90, 0.05); addTone(b, 210, 0, 0.8, 'triangle', 0.35, 120, 0.05); addNoise(b, 0, 0.6, 0.2, false); return b; } }]};
+  const CFG = {"prefsKey": "adventure-brush-prefs", "defaultSecs": 120, "marks": 7, "markIcon": "<path d=\"M0,-12 L3.5,-4 L12,-3.5 L5.5,2.5 L7.5,11 L0,6.5 L-7.5,11 L-5.5,2.5 L-12,-3.5 L-3.5,-4 Z\" fill=\"#ffd23f\" stroke=\"#c98a12\" stroke-width=\"2\" stroke-linejoin=\"round\" transform=\"scale(1.25)\"/>", "cues": [{"at": 0.5, "key": "half"}, {"at": 0.86, "key": "near"}], "heroSound": "roar", "count": false, "extraSounds": [{ name: 'roar', make: ({ makeBuf, addTone, addNoise }) => { const b = makeBuf(0.9); addTone(b, 140, 0, 0.8, 'square', 0.25, 90, 0.05); addTone(b, 210, 0, 0.8, 'triangle', 0.35, 120, 0.05); addNoise(b, 0, 0.6, 0.2, false); return b; } }]};
   const params = new URLSearchParams(location.search);
   const NS = 'http://www.w3.org/2000/svg';
   const $ = id => document.getElementById(id);
@@ -500,7 +483,9 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
   function unlockScreen() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state === 'running') pause(true);
+    if (state !== 'running') return;
+    if (counter) { if (document.hidden) { music(false); hush(); } else { lockScreen(); music(true); } }
+    else if (document.hidden) pause(true);
   });
 
   // ---------- the scene ----------
@@ -743,16 +728,22 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   addEventListener('resize', () => { layout(); SCENE.frame(view()); });
 
   // ---------- the trail at the top ----------
-  const NMARK = CFG.marks;
-  const marks = [];
-  for (let i = 1; i <= NMARK; i++) {
-    const x = 40 + 520 * i / (NMARK + 1);
-    const g = el('g', { transform: `translate(${x.toFixed(1)},32)` }, $('trailMarks'));
-    const off = el('circle', { r: 7, fill: '#fff', stroke: '#d6c7a8', 'stroke-width': 3 }, g);
-    const on = el('g', { style: 'display:none' }, g);
-    on.innerHTML = CFG.markIcon;
-    marks.push({ at: i / (NMARK + 1), g, off, on, got: false });
+  let marks = [];
+  // n marks, evenly spaced. When there are too many to fit, only every few of them show on the trail.
+  function setMarks(n) {
+    $('trailMarks').innerHTML = '';
+    const every = Math.ceil(n / 13);
+    marks = Array.from({ length: n }, (_, k) => {
+      const i = k + 1, x = 40 + 520 * i / (n + 1);
+      const g = el('g', { transform: `translate(${x.toFixed(1)},32)` }, $('trailMarks'));
+      if (i % every) g.style.display = 'none';
+      const off = el('circle', { r: 7, fill: '#fff', stroke: '#d6c7a8', 'stroke-width': 3 }, g);
+      const on = el('g', { style: 'display:none' }, g);
+      on.innerHTML = CFG.markIcon;
+      return { at: i / (n + 1), g, off, on, got: false };
+    });
   }
+  setMarks(CFG.marks);
   function drawTrail(d) {
     const x = 40 + 520 * d;
     $('trailDone').setAttribute('d', `M40,32 H${x.toFixed(1)}`);
@@ -762,7 +753,9 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   // ---------- the adventure clock ----------
   // The grown-up starts and stops it. While stopped, the hero naps and a picture shows what to do.
   let state = 'ready', total = CFG.defaultSecs * 1000, progress = 0, lastNow = 0, speed = 0, stopped = false, cueDone = {};
-  function view() { return { d: clamp(progress / total, 0, 1), speed, state, stopped, now: performance.now(), secs: total * SPEED / 1000 }; }
+  // Race timers: each toy picked up moves the goal post (toys / howMany), and Buddy's kart drives there. The truck runs on the counter's clock.
+  let counter = null, howMany = 1, toys = 0;
+  function view() { return { rival: counter ? counter.rival() : 0, d: clamp(progress / total, 0, 1), speed, state, stopped: counter ? counter.napping() : stopped, now: performance.now(), secs: CFG.count ? howMany * 32 : total * SPEED / 1000 }; }
   function setState(s) {
     state = s;
     app.classList.remove('ready', 'running', 'paused', 'done');
@@ -778,7 +771,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   function clearMarks() { marks.forEach(m => { m.got = false; m.off.style.display = ''; m.on.style.display = 'none'; }); }
   function begin() {
     ensureAudio();
-    total = (CFG.picker ? total : Math.max(10, prefs.secs) * 1000) / SPEED;
+    total = Math.max(10, prefs.secs) * 1000 / SPEED;
     progress = 0; speed = 0; cueDone = {};
     clearMarks(); SCENE.reset(); confetti.stop();
     lockScreen();
@@ -801,17 +794,19 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     progress = 0; speed = 0; confetti.stop(); stopLive(); hush();
     clearMarks(); SCENE.reset();
     setState('ready');
+    if (counter) counter.ready();
     drawTrail(0);
     SCENE.frame(view());
   }
   function finish() {
     progress = total; speed = 0;
+    const won = !counter || counter.finished();
     marks.forEach(m => { if (!m.got) { m.got = true; m.off.style.display = 'none'; m.on.style.display = ''; SCENE.collect && SCENE.collect(m.at); } });
     setState('done');
     music(false); hush();
     play(SND.fanfare);
     SCENE.finish();
-    setTimeout(() => { if (state === 'done') say('done'); }, 1600);
+    setTimeout(() => { if (state === 'done') say(counter && won ? 'win' : 'done'); }, 1600);
     confetti.start();
     unlockScreen();
     drawTrail(1);
@@ -825,9 +820,160 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   $('nudge').addEventListener('click', () => { if (state === 'paused') resume(); });
   $('backBtn').addEventListener('click', reset);
 
+  // ---------- the race ----------
+  // The grown-up sets how many toys there are and how many minutes the character takes to reach the finish line.
+  // Buddy moves one step for each toy picked up; the character moves with the time.
+  // on.rival: drawing of the character for the race track, facing right, about 50 units tall around (0,0).
+  // on.preview(n): number changed on the start screen. on.start(n, done): go (done > 0 when picking up where they left off).
+  // on.change(done, n): one more or one less. on.late(): the character got there first. on.reset(): back to the start screen.
+  const MAXTOYS = 50, MAXMINS = 60;
+  function makeCounter(key, on) {
+    const restart = $('restartBtn'), body = document.body;
+    const STALE = 4 * 3600000; // a half-done cleanup is kept this long if the page gets closed
+    const FAST = Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1); // ?speed=20 for quick testing
+    let n = 10, mins = 5, done = 0, spent = 0; // spent = how long the character has been running (ms)
+    let going = false, nap = false, late = false, lastTap = -1e9, sureTimer = 0, lastTick = 0, lastSave = 0, kidX = 0, clockShown = '';
+    let saved = null; // read now, before anything on the page saves over it
+    try { saved = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+    const save = () => { lastSave = performance.now(); try { localStorage.setItem(key, JSON.stringify({ n, mins, done, spent, late, going, at: Date.now() })); } catch (e) {} };
+    const show = () => { $('left').textContent = n - done; $('undoBtn').disabled = !done || done >= n; };
+    const calm = () => { clearTimeout(sureTimer); restart.classList.remove('sure'); restart.setAttribute('aria-label', 'Start over'); };
+    const frac = () => Math.min(1, spent / (mins * 60000));
+    $('rivalArt').innerHTML = on.rival;
+
+    // a number with minus and plus: tap for one, hold to count quickly, or tap the number and type it
+    function field(inId, lessId, moreId, max, get, set) {
+      const input = $(inId), put = v => { set(Math.max(1, Math.min(max, v || 1))); input.value = get(); };
+      [[lessId, -1], [moreId, 1]].forEach(([id, d]) => {
+        const b = $(id); let wait = 0, rep = 0, held = false;
+        const stop = () => { clearTimeout(wait); clearInterval(rep); };
+        b.addEventListener('pointerdown', () => { stop(); held = false; wait = setTimeout(() => { held = true; rep = setInterval(() => put(get() + d), 110); }, 450); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));
+        b.addEventListener('contextmenu', e => e.preventDefault());
+        b.addEventListener('click', () => { if (!held) put(get() + d); held = false; });
+      });
+      input.addEventListener('focus', () => setTimeout(() => input.select(), 0));
+      input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); const v = parseInt(input.value, 10); if (v) set(Math.min(max, v)); });
+      input.addEventListener('blur', () => { put(get()); scrollTo(0, 0); });
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+      return put;
+    }
+    const setN = field('countIn', 'minusBtn', 'plusBtn', MAXTOYS, () => n, v => { n = v; on.preview(n); });
+    const setMins = field('minsIn', 'lessTime', 'moreTime', MAXMINS, () => mins, v => { mins = v; });
+
+    function setNap(v) { nap = v; body.classList.toggle('napping', v); $('napBtn').setAttribute('aria-label', v ? 'Let the character run' : 'Pause the character'); calm(); }
+    function setLate(v) { late = v; body.classList.toggle('late', v); if (v) setNap(false); }
+    function go(from, ran, wasLate) {
+      going = true; done = from; spent = ran; kidX = done / n; lastTick = performance.now();
+      setLate(wasLate); setNap(!wasLate && ran > 0); show(); save();
+      on.start(n, done);
+    }
+    $('goBtn').addEventListener('click', () => { document.activeElement.blur(); go(0, 0, false); });
+    $('checkBtn').addEventListener('click', () => {
+      const now = performance.now();
+      if (!going || done >= n || now - lastTap < 350) return; // ignores an accidental double tap
+      lastTap = now; done++; calm(); show(); save(); on.change(done, n);
+    });
+    $('undoBtn').addEventListener('click', () => { if (!going || !done || done >= n) return; done--; calm(); show(); save(); on.change(done, n); });
+    // The grown-up can rest the character for as long as they like. Toys still count while it naps.
+    $('napBtn').addEventListener('click', () => { if (!going || late || done >= n) return; setNap(!nap); save(); });
+    // starting over takes two taps, so one stray tap can't lose the count
+    restart.addEventListener('click', () => {
+      if (!restart.classList.contains('sure')) { restart.classList.add('sure'); restart.setAttribute('aria-label', 'Tap again to start over'); sureTimer = setTimeout(calm, 3000); return; }
+      on.reset();
+    });
+
+    function tick(now) {
+      const dt = Math.min(1000, now - lastTick); lastTick = now; // no time passes while the page is hidden
+      if (going && !nap && !late && done < n) {
+        spent += dt * FAST;
+        if (now - lastSave > 3000) save();
+        if (frac() >= 1) { setLate(true); save(); on.late(); }
+      }
+      const gap = done / n - kidX;
+      kidX = Math.abs(gap) < 0.002 ? done / n : kidX + gap * Math.min(1, dt / 260);
+      $('laneKid').classList.toggle('go', Math.abs(gap) >= 0.002);
+      const x = f => (32 + f * 318).toFixed(1);
+      $('laneKid').setAttribute('transform', `translate(${x(kidX)},74)`);
+      $('laneRival').setAttribute('transform', `translate(${x(frac())},29)`);
+      const left = Math.ceil((mins * 60000 - spent) / 1000), text = left < 0 ? '0:00' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (text !== clockShown) $('clockText').textContent = clockShown = text;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    return {
+      rival: frac,
+      napping: () => nap,
+      // the last toy is away: true if Buddy beat the character
+      finished() { going = false; setNap(false); save(); return !late; },
+      ready() { going = false; done = 0; spent = 0; setLate(false); setNap(false); calm(); save(); setN(n); setMins(mins); },
+      // After the page was closed: same toys and time as before, with the character napping until someone taps play.
+      restore() {
+        const s = saved, ok = s && s.n >= 1 && s.n <= MAXTOYS;
+        if (ok) { n = Math.floor(s.n); if (s.mins >= 1 && s.mins <= MAXMINS) mins = Math.floor(s.mins); }
+        const ran = ok && s.spent > 0 ? s.spent : 0;
+        const resume = ok && s.going && (s.done > 0 || ran > 5000) && s.done < n && Date.now() - s.at < STALE;
+        setN(n); setMins(mins);
+        if (resume) go(Math.floor(s.done), Math.max(1, ran), !!s.late);
+      },
+    };
+  }
+
+  // Light up one mark on the trail and in the scene, or put it back.
+  function gotMark(m, got) {
+    m.got = got; m.off.style.display = got ? 'none' : ''; m.on.style.display = got ? '' : 'none';
+    if (got) SCENE.collect && SCENE.collect(m.at); else SCENE.uncollect && SCENE.uncollect(m.at);
+  }
+  function driveToCount(dt) {
+    const goal = toys / howMany, step = 1 / howMany, gap = goal - progress;
+    if (Math.abs(gap) > 1e-6) {
+      // about a second and a half per toy, quicker when several are waiting, slowing down to park
+      const want = clamp(Math.abs(gap) / step * 4, 0.2, 1);
+      speed += (want - speed) * Math.min(1, dt / 180);
+      const move = speed * step * (dt / 1300) * Math.max(1, Math.abs(gap) / step);
+      progress = Math.abs(gap) <= move ? goal : progress + Math.sign(gap) * move;
+    } else { progress = goal; speed = speed < 0.01 ? 0 : speed * (1 - Math.min(1, dt / 150)); }
+    marks.forEach(m => {
+      const here = progress >= m.at - 1e-6;
+      if (here === m.got) return;
+      gotMark(m, here);
+      if (here) { play(SND.star); m.on.classList.remove('gotStar'); void m.on.getBoundingClientRect(); m.on.classList.add('gotStar'); }
+    });
+    if (progress >= 1) finish(); else drawTrail(progress);
+  }
+  if (CFG.count) {
+    app.classList.add('counting');
+    total = 1;
+    const setCount = n => { howMany = n; setMarks(n - 1); SCENE.setMarks(n - 1); };
+    counter = makeCounter(CFG.prefsKey + '-count', {
+      rival: CFG.rival,
+      preview(n) { if (state === 'ready') { setCount(n); SCENE.frame(view()); } },
+      start(n, done) {
+        ensureAudio(); setCount(n);
+        toys = done; progress = done / n; speed = 0;
+        marks.forEach(m => { if (progress >= m.at - 1e-6) gotMark(m, true); });
+        lockScreen(); setState('running'); drawTrail(progress);
+        music(true);
+        if (!done) { play(SND.start); say('start'); }
+      },
+      change(done, n) {
+        const more = done > toys; toys = done;
+        play(more ? SND.go : SND.stop);
+        if (!musicWanted) music(true);
+        // a few spoken cheers along the way; the last one has its own at the party
+        const key = !more || done === n ? null : n >= 3 && done === n - 1 ? 'near' : n >= 4 && done === Math.ceil(n / 2) ? 'half' : n >= 3 && done === 1 ? 'go' : null;
+        if (key) setTimeout(() => { if (state === 'running') say(key); }, 500);
+      },
+      late() { play(SND[CFG.heroSound]); setTimeout(() => { if (state === 'running') say('late'); }, 700); },
+      reset() { reset(); },
+    });
+  }
+
   function frame(now) {
     const dt = Math.min(100, now - lastNow); lastNow = now;
-    if (state === 'running') {
+    if (counter && state === 'running') driveToCount(dt);
+    else if (state === 'running') {
       speed += (1 - speed) * Math.min(1, dt / 280);
       progress += dt * speed;
       const d = progress / total;
@@ -850,32 +996,12 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     requestAnimationFrame(frame);
   }
 
-  // ---------- picture buttons (clean-up) ----------
-  if (CFG.picker) {
-    app.classList.add('haspicker');
-    const wedge = (frac, r) => {
-      if (frac >= 0.9999) return `M0,${-r} A${r},${r} 0 1 1 -0.01,${-r} Z`;
-      const a = frac * Math.PI * 2, x = Math.sin(a) * r, y = -Math.cos(a) * r;
-      return `M0,0 L0,${-r} A${r},${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${x.toFixed(2)},${y.toFixed(2)} Z`;
-    };
-    const cols = ['#4cd964', '#36a9e1', '#ff9f1c', '#c56cf0'];
-    CFG.picker.forEach((m, i) => {
-      const b = document.createElement('button');
-      b.className = 'pick'; b.style.setProperty('--c', cols[i]);
-      b.setAttribute('aria-label', `${m} minutes`);
-      b.innerHTML = `<svg viewBox="-60 -60 120 120"><circle r="44" fill="#fff"/><path d="${wedge(Math.min(1, m / 15), 38)}" fill="${cols[i]}" opacity=".85"/>
-        <text x="0" y="15" text-anchor="middle" font-size="${m >= 10 ? 44 : 50}" font-weight="900" fill="#fff" stroke="#2a3550" stroke-width="7" paint-order="stroke" stroke-linejoin="round" font-family="-apple-system, system-ui, sans-serif">${m}</text></svg>`;
-      b.addEventListener('click', () => { total = m * 60000; begin(); });
-      $('picks').appendChild(b);
-    });
-  }
-
   // ---------- grown-up settings ----------
   function renderChips() {
     document.querySelectorAll('#voiceChips button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs.voice));
     document.querySelectorAll('#timeChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.s) === prefs.secs));
   }
-  $('gearBtn').addEventListener('click', () => { if (state === 'running') pause(true); renderChips(); $('sheet').hidden = false; });
+  $('gearBtn').addEventListener('click', () => { if (state === 'running' && !counter) pause(true); renderChips(); $('sheet').hidden = false; });
   const closeSheet = () => { $('sheet').hidden = true; };
   $('sheetX').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
@@ -922,9 +1048,11 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
 
   layout();
   reset();
-  // test hooks: ?t=0.4 jumps 40% along; ?stopped=1 shows the stopped picture; ?done=1 shows the ending
+  if (counter) counter.restore();
+  // test hooks (timed adventures): ?t=0.4 jumps 40% along; ?stopped=1 shows the stopped picture; ?done=1 shows the ending
   const T0 = Number(params.get('t')) || 0;
-  if (params.get('done')) { setTimeout(finish, 50); }
+  if (counter) {}
+  else if (params.get('done')) { setTimeout(finish, 50); }
   else if (T0 || params.get('stopped')) {
     progress = T0 * total;
     marks.forEach(m => { if (T0 >= m.at) { m.got = true; m.off.style.display = 'none'; m.on.style.display = ''; SCENE.collect && SCENE.collect(m.at); } });
