@@ -113,6 +113,7 @@
   .crumb { transform-box: fill-box; transform-origin: 50% 50%; animation: crumb .8s ease-out forwards; }
   @keyframes crumb { from { transform: translate(0,0) scale(.3) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(160deg); opacity: 0; } }
   .toy .wig { transform-box: fill-box; transform-origin: 50% 100%; }
+  .toy.hop .sh { display: none; }
   .ready .toy .wig, .paused .toy .wig { animation: none; }
   .running .toy .wig { animation: toyWig 1.4s ease-in-out infinite; animation-delay: var(--d); }
   @keyframes toyWig { 0%,80%,100% { transform: rotate(0) translateY(0); } 87% { transform: rotate(-8deg) translateY(-6px); } 94% { transform: rotate(8deg) translateY(-3px); } }
@@ -141,19 +142,22 @@
 <svg id="world" aria-label="Snappy the crocodile gobbling up toys">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc8ff"/><stop offset="1" stop-color="#c8efff"/></linearGradient>
-    <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#f2b24f"/></linearGradient>
+    <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2a062"/><stop offset="1" stop-color="#d18c4d"/></linearGradient>
     <radialGradient id="crocG" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#7fe36b"/><stop offset=".6" stop-color="#3fbf5a"/><stop offset="1" stop-color="#2a9a45"/></radialGradient>
     <radialGradient id="headG" cx="45%" cy="25%" r="80%"><stop offset="0" stop-color="#86ea70"/><stop offset="1" stop-color="#36ae4f"/></radialGradient>
+    <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe0f7"/><stop offset="1" stop-color="#d3f4fb"/></linearGradient>
+    <linearGradient id="wallShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3a10" stop-opacity=".3"/><stop offset="1" stop-color="#7a3a10" stop-opacity="0"/></linearGradient>
+    <radialGradient id="rugG" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffe9c9"/></radialGradient>
+    <radialGradient id="skinG" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#f3c39a"/><stop offset=".65" stop-color="#e3ab7e"/><stop offset="1" stop-color="#cc8f62"/></radialGradient>
     <radialGradient id="light" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     <path id="starPath" d="M0,-22 L6.5,-7 L22,-6.8 L10,4 L13.6,20 L0,11.5 L-13.6,20 L-10,4 L-22,-6.8 L-6.5,-7 Z"/>
   </defs>
   <rect id="skyRect" x="0" y="0" width="100%" height="100%" fill="url(#sky)"/>
-  <!-- a playroom window with clouds, and a striped wall -->
+  <!-- the playroom: wallpaper, windows and shelves, then a wooden floor with a big round rug -->
   <g id="wall"></g>
-  <g class="drift slow"><g fill="#fff" opacity=".9"><ellipse cx="80" cy="150" rx="60" ry="22"/><ellipse cx="110" cy="135" rx="38" ry="24"/></g></g>
-  <g class="drift" style="animation-delay:-20s"><g fill="#fff" opacity=".8"><ellipse cx="60" cy="230" rx="50" ry="18"/><ellipse cx="86" cy="218" rx="30" ry="20"/></g></g>
   <rect id="floor" x="0" width="100%" fill="url(#floorG)"/>
-  <ellipse id="rug" fill="#ff7fb0" stroke="#fff" stroke-width="8" stroke-dasharray="18 12"/>
+  <g id="planks"></g>
+  <g id="rug"></g>
   <g class="lights" id="lights"></g>
 
   <!-- Buddy, the cartoon kid hero, dancing along -->
@@ -167,7 +171,7 @@
     <circle cx="60" cy="110" r="9" fill="#4cd964"/><circle cx="57" cy="107" r="2.6" fill="#fff"/><circle cx="63" cy="107" r="2.6" fill="#fff"/>
     <path d="M55,113 Q60,116 65,113" stroke="#1d7a31" stroke-width="1.8" fill="none" stroke-linecap="round"/>
     <circle cx="28" cy="58" r="7" fill="#d9a074"/><circle cx="92" cy="58" r="7" fill="#d9a074"/>
-    <circle cx="60" cy="56" r="32" fill="#e3ab7e"/>
+    <circle cx="60" cy="56" r="32" fill="url(#skinG)"/>
     <path d="M27,52 C22,30 34,14 50,16 C50,6 64,4 70,12 C78,4 92,10 90,22 C100,26 98,40 93,50 C90,40 84,36 80,34 C82,42 76,44 72,36 C70,44 62,44 60,35 C56,44 48,42 50,34 C44,40 36,40 34,36 C32,44 30,48 27,52 Z" fill="#1c1714"/>
     <path d="M56,10 C54,2 60,-2 64,2 M74,12 C80,4 86,6 86,10 M40,22 C32,14 26,20 28,24" stroke="#1c1714" stroke-width="5" fill="none" stroke-linecap="round"/>
     <path d="M40,40 Q46,36 52,39 M68,39 Q74,36 80,40" stroke="#1c1714" stroke-width="3" fill="none" stroke-linecap="round"/>
@@ -192,6 +196,7 @@
     <g fill="#a6f08a" stroke="#1f7a35" stroke-width="4">
       <circle cx="-30" cy="-136" r="13"/><circle cx="5" cy="-142" r="14"/><circle cx="42" cy="-143" r="14"/><circle cx="79" cy="-139" r="13"/><circle cx="112" cy="-128" r="12"/><circle cx="140" cy="-110" r="10"/>
     </g>
+    <path d="M-34,-116 Q20,-134 96,-118" stroke="#c9ffb8" stroke-width="8" fill="none" stroke-linecap="round" opacity=".7"/>
     <g fill="#2a9a45" opacity=".55"><circle cx="20" cy="-100" r="8"/><circle cx="70" cy="-108" r="6"/><circle cx="110" cy="-80" r="7"/><circle cx="-10" cy="-112" r="5"/></g>
     <!-- tummy gets rounder with every toy -->
     <g id="belly"><ellipse cx="40" cy="-38" rx="100" ry="34" fill="#ffe27a" stroke="#e0a92f" stroke-width="4"/>
@@ -211,7 +216,7 @@
     <g id="jaw">
       <path d="M-30,-150 C-60,-158 -90,-140 -100,-112 C-140,-104 -190,-96 -214,-86 C-236,-76 -228,-54 -206,-54 C-160,-56 -110,-60 -44,-58 C-20,-80 -10,-130 -30,-150 Z" fill="url(#headG)" stroke="#1f7a35" stroke-width="6" stroke-linejoin="round"/>
       <g fill="#fff" stroke="#1f7a35" stroke-width="2"><path d="M-198,-58 l7,10 l7,-10 Z"/><path d="M-175,-59 l7,10 l7,-10 Z"/><path d="M-152,-60 l7,10 l7,-10 Z"/><path d="M-129,-60 l7,10 l7,-10 Z"/><path d="M-106,-60 l7,10 l7,-10 Z"/></g>
-      <ellipse cx="-205" cy="-90" rx="7" ry="5" fill="#1f7a35"/><ellipse cx="-188" cy="-95" rx="7" ry="5" fill="#1f7a35"/>
+      <path d="M-190,-84 Q-150,-96 -112,-102" stroke="#d3ffc4" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/><ellipse cx="-205" cy="-90" rx="7" ry="5" fill="#1f7a35"/><ellipse cx="-188" cy="-95" rx="7" ry="5" fill="#1f7a35"/>
       <circle cx="-150" cy="-80" r="9" fill="#ff8f8f" opacity=".5"/>
       <!-- big googly eyes -->
       <g transform="translate(-82,-142)"><circle r="26" fill="#fff" stroke="#1f7a35" stroke-width="5"/><g class="blink"><circle id="pupilL" r="12" fill="#1a1a2e"/></g></g>
@@ -347,6 +352,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     const g = el('g', { class: 'toy' }, toyLayer);
     const w = el('g', { class: 'wig', style: `--d:${(i * 0.37) % 1.4}s` }, g);
     w.innerHTML = art;
+    g.insertAdjacentHTML('afterbegin', '<ellipse class="sh" cy="35" rx="36" ry="8" fill="#7a3a10" opacity=".2"/>');
     return { g, home: { x: 0, y: 0 }, rot: 0, state: 'home', t0: 0 };
   });
 
@@ -362,13 +368,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
     const bottom = short ? H - 8 : H - 185;
     const floorY = short ? top + 20 : top + 40;
     $('floor').setAttribute('y', floorY); $('floor').setAttribute('height', H - floorY);
-    // wall stripes
-    const wall = $('wall'); wall.innerHTML = '';
-    for (let x = 0; x < W; x += 60) el('rect', { x, y: 0, width: 30, height: floorY, fill: '#fff', opacity: 0.12 }, wall);
-    el('rect', { x: 0, y: floorY - 14, width: W, height: 14, fill: '#ffffff', opacity: 0.6 }, wall);
-    const rug = $('rug');
-    rug.setAttribute('cx', right / 2); rug.setAttribute('cy', (floorY + bottom) / 2 + 10);
-    rug.setAttribute('rx', right * 0.46); rug.setAttribute('ry', (bottom - floorY) * 0.42);
+    drawPlayroom(floorY, right, bottom);
 
     // Snappy at the bottom right, Buddy at the bottom left
     const sceneH = bottom - top;
@@ -399,6 +399,34 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
       el('path', { d: `M${cx},0 L${cx - 90},${bottom} L${cx + 90},${bottom} Z`, fill: c }, g);
       el('animateTransform', { attributeName: 'transform', type: 'rotate', values: `-18 ${cx} 0;18 ${cx} 0;-18 ${cx} 0`, dur: `${2 + i * 0.4}s`, repeatCount: 'indefinite' }, g);
     });
+  }
+  function drawPlayroom(floorY, right, bottom) {
+    const skirt = 16, r = right / 2;
+    let a = `<rect width="${W}" height="${floorY}" fill="url(#wallG)"/>`;
+    for (let x = 0; x < W; x += 56) a += `<rect x="${x}" y="0" width="26" height="${floorY}" fill="#fff" opacity=".28"/>`;
+    // flags strung across the top
+    const n = Math.max(7, Math.round(W / 58)), sag = Math.min(46, floorY * 0.28), cols = ['#ff7f9f', '#ffd23f', '#6fd07c', '#4fa3f0', '#b98cf0'];
+    a += `<path d="M0,2 Q${W / 2},${sag * 2} ${W},2" stroke="#e2a86a" stroke-width="3" fill="none"/>`;
+    for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, y = 2 + sag * 4 * k * (1 - k); a += `<path d="M${W * k - 15},${y} h30 l-15,30 Z" fill="${cols[i % 5]}"/>`; }
+    // a window and a book shelf, in the gaps between the buttons where there is room for them
+    const win = x => `<g transform="translate(${x},${floorY - 74})"><rect x="-62" y="-54" width="124" height="104" rx="10" fill="#fff"/><rect x="-52" y="-44" width="104" height="84" rx="5" fill="#7fd0ff"/><path d="M-52,40 V18 Q-24,0 6,18 T52,14 V40 Z" fill="#8bdc74"/><g fill="#fff"><ellipse cx="-20" cy="-18" rx="18" ry="7"/><circle cx="-24" cy="-24" r="9"/><circle cx="-13" cy="-25" r="8"/></g><path d="M0,-44 V40 M-52,-2 H52" stroke="#fff" stroke-width="6"/><path d="M-74,-60 H-30 C-32,-22 -50,2 -62,8 L-60,48 H-76 Z M74,-60 H30 C32,-22 50,2 62,8 L60,48 H76 Z" fill="#ff9f8a" stroke="#e57f6a" stroke-width="3" stroke-linejoin="round"/><rect x="-84" y="-68" width="168" height="11" rx="5" fill="#c98a5a"/></g>`;
+    const shelf = x => `<g transform="translate(${x},${floorY - 52})"><rect x="-70" y="0" width="140" height="11" rx="5" fill="#c98a5a"/><path d="M-50,11 v10 M50,11 v10" stroke="#a86d40" stroke-width="8" stroke-linecap="round"/><rect x="-62" y="-46" width="14" height="46" rx="3" fill="#ff7a5c"/><rect x="-46" y="-54" width="15" height="54" rx="3" fill="#4fa3f0"/><rect x="-29" y="-42" width="13" height="42" rx="3" fill="#ffd23f"/><path d="M-12,0 L0,-46 L12,-43 L2,0 Z" fill="#6fd07c"/><g transform="translate(40,-18)"><path d="M-17,18 C-19,-2 -10,-10 0,-10 C12,-10 17,0 17,18 Z" fill="#b98cf0"/><circle cy="-18" r="15" fill="#b98cf0"/><circle cx="-5" cy="-20" r="2.600" fill="#3a2418"/><circle cx="5" cy="-20" r="2.600" fill="#3a2418"/><path d="M-5,-13 Q0,-9 5,-13" stroke="#3a2418" stroke-width="2.400" fill="none" stroke-linecap="round"/></g></g>`;
+    if (right > 640 && floorY > 140) a += win(right * 0.27) + shelf(right * 0.73);
+    a += `<rect y="${floorY - skirt}" width="${W}" height="${skirt}" fill="#fff"/><rect y="${floorY - 4}" width="${W}" height="4" fill="#d9c3a8"/>`;
+    $('wall').innerHTML = a;
+    // floor boards get wider towards us
+    const h = H - floorY, X = (i, y) => W / 2 + i * 92 * (0.7 + y / h * 0.9), m = Math.ceil(W / 120) + 2; let f = '', rows = [0];
+    for (let y = 0, d = 30; y < h; d *= 1.28) rows.push(y += d);
+    for (let k = 0; k < rows.length - 1; k++) for (let i = -m; i < m; i++) {
+      const p = rows[k], q = rows[k + 1];
+      if ((i + k) % 2) f += `<path d="M${X(i, p).toFixed(1)},${floorY + p} H${X(i + 1, p).toFixed(1)} L${X(i + 1, q).toFixed(1)},${floorY + q} H${X(i, q).toFixed(1)} Z" fill="#ecb074" opacity=".6"/>`;
+    }
+    rows.forEach(y => { f += `<path d="M0,${floorY + y} H${W}" stroke="#b8743f" stroke-width="2" opacity=".5"/>`; });
+    $('planks').innerHTML = f + `<rect y="${floorY}" width="${W}" height="60" fill="url(#wallShade)"/>`;
+    const cy = (floorY + bottom) / 2 + 10, rx = right * 0.46, ry = (bottom - floorY) * 0.42;
+    const ring = (k, fill, extra = '') => `<ellipse cx="${r}" cy="${cy}" rx="${rx * k}" ry="${ry * k}" fill="${fill}" ${extra}/>`;
+    $('rug').innerHTML = `<ellipse cx="${r}" cy="${cy + 9}" rx="${rx + 6}" ry="${ry + 5}" fill="#7a3a10" opacity=".22"/>` + ring(1.02, 'none', 'stroke="#fff3dc" stroke-width="12" stroke-dasharray="5 7"')
+      + ring(1, '#ff7f9f') + ring(0.93, '#ffd268') + ring(0.86, '#62cdbd') + ring(0.79, 'url(#rugG)');
   }
   function placeToy(t, x, y, rot, s) {
     t.g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${(KT * s).toFixed(3)})`);
@@ -536,7 +564,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
   }
   function resetToys() {
     eaten = 0;
-    toys.forEach(t => { t.state = 'home'; t.g.style.display = ''; placeToy(t, t.home.x, t.home.y, t.rot, 1); });
+    toys.forEach(t => { t.state = 'home'; t.g.classList.remove('hop'); t.g.style.display = ''; placeToy(t, t.home.x, t.home.y, t.rot, 1); });
     $('belly').removeAttribute('transform');
   }
   function start(minutes) {
@@ -593,7 +621,7 @@ const CLIP = {"music":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAA
           if (p < 1.5) { chompAt = now; play(SND.nom); crumbs(mouth.x, mouth.y); }
           return;
         }
-        if (t.state === 'home') { t.state = 'hop'; play(SND.boing); }
+        if (t.state === 'home') { t.state = 'hop'; t.g.classList.add('hop'); play(SND.boing); }
         hopping = p;
         // fly in a big arc into Snappy's mouth, spinning and shrinking
         const e = ease(p), x = t.home.x + (mouth.x - t.home.x) * e;
